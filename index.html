@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>도하 호텔</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/rooms/claw.css">
+<link rel="stylesheet" href="css/rooms/cotton.css">
+<link rel="stylesheet" href="css/rooms/candy.css">
+<link rel="stylesheet" href="css/rooms/cafe.css">
+<link rel="stylesheet" href="css/rooms/breakfast.css">
+<link rel="stylesheet" href="css/rooms/soccer.css">
+<link rel="stylesheet" href="css/rooms/deck.css">
+<link rel="stylesheet" href="css/rooms/apartment.css">
+<link rel="stylesheet" href="css/rooms/parking.css">
+</head>
+<body>
+<div class="sky" aria-hidden="true">
+  <div class="sun"></div>
+  <div class="cloud c1"></div><div class="cloud c2"></div><div class="cloud c3"></div>
+  <div class="stars"></div>
+</div>
+
+<header class="topbar">
+  <h1>🏨 도하 호텔</h1>
+  <div class="topbar-actions">
+    <button id="btn-lobby" class="pill only-phone">🛎️ 로비</button>
+    <button id="btn-night" class="pill" aria-label="낮과 밤 바꾸기">🌙 밤</button>
+    <button id="btn-stickers" class="pill">⭐ 스티커 <b id="sticker-count">0</b></button>
+  </div>
+</header>
+
+<p class="hint">방을 눌러서 들어가 보세요!</p>
+
+<main class="site">
+  <div class="roof">
+    <div class="flag">🚩</div>
+    <div class="sign">D O H A &nbsp; H O T E L</div>
+    <div class="flag">🚩</div>
+  </div>
+
+  <div class="building">
+    <section class="floor" style="--h:170px" data-floor="5F">
+      <button class="slot" data-room="apartment"><div class="slot-view"></div><span class="slot-label">🏠 호텔 아파트</span></button>
+    </section>
+    <section class="floor joined" style="--h:95px" data-floor="4F">
+      <button class="slot" data-room="deck"><div class="slot-view"></div><span class="slot-label">🔭 축구 전망대</span></button>
+    </section>
+    <section class="floor" style="--h:175px" data-floor="3F">
+      <button class="slot" data-room="soccer"><div class="slot-view"></div><span class="slot-label">⚽ 축구장</span></button>
+    </section>
+    <section class="floor" style="--h:150px" data-floor="2F">
+      <button class="slot" data-room="breakfast"><div class="slot-view"></div><span class="slot-label">🍳 조식 식당</span></button>
+      <button class="slot" data-room="cafe"><div class="slot-view"></div><span class="slot-label">☕ 카페</span></button>
+    </section>
+    <section class="floor" style="--h:155px" data-floor="1F">
+      <button class="slot" data-room="claw"><div class="slot-view"></div><span class="slot-label">🧸 장난감 뽑기</span></button>
+      <button class="slot slot-narrow" data-room="lobby"><div class="slot-view"></div><span class="slot-label">🚪 로비</span></button>
+      <button class="slot" data-room="cotton"><div class="slot-view"></div><span class="slot-label">☁️ 솜사탕</span></button>
+      <button class="slot" data-room="candy"><div class="slot-view"></div><span class="slot-label">🍭 사탕 가게</span></button>
+    </section>
+  </div>
+
+  <div class="ground"></div>
+
+  <div class="building basement">
+    <section class="floor" style="--h:130px" data-floor="B1">
+      <button class="slot" data-room="parking"><div class="slot-view"></div><span class="slot-label">🚗 주차장</span></button>
+    </section>
+  </div>
+</main>
+
+<footer class="credit">설계: 도하 건축가 · 시공: 도하 호텔 슈퍼 팀</footer>
+
+<div id="modal" class="modal" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-head">
+      <h2 id="modal-title"></h2>
+      <button id="modal-close" class="close" aria-label="닫기">✕</button>
+    </div>
+    <div id="stage" class="stage"></div>
+    <p class="rotate-hint">📱 휴대폰을 옆으로 돌리면 더 크게 놀 수 있어요!</p>
+  </div>
+</div>
+
+<div id="toasts" class="toasts" aria-live="polite"></div>
+
+<script src="js/hotel.js"></script>
+<script src="js/rooms/claw.js"></script>
+<script src="js/rooms/cotton.js"></script>
+<script src="js/rooms/candy.js"></script>
+<script src="js/rooms/cafe.js"></script>
+<script src="js/rooms/breakfast.js"></script>
+<script src="js/rooms/soccer.js"></script>
+<script src="js/rooms/deck.js"></script>
+<script src="js/rooms/apartment.js"></script>
+<script src="js/rooms/parking.js"></script>
+</body>
+</html>

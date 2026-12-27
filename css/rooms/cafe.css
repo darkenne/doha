@@ -1,0 +1,92 @@
+/* ☕ 카페 */
+
+/* ---------- 건물 단면 미리보기 ---------- */
+.r-cafe-facade { position: absolute; inset: 0; overflow: hidden; background: linear-gradient(#d8f3ea, #c2ead9); }
+.r-cafe-facade .sign { position: absolute; left: 5%; top: 6%; font-weight: 400; font-size: min(30cqh, 14cqw); line-height: 1; transform-origin: 50% 0; animation: cafe-swing 2.6s ease-in-out infinite alternate; }
+.r-cafe-facade .counter { position: absolute; left: 0; right: 0; bottom: 0; height: 30cqh; background: #b98a5e; border-top: 3px solid var(--ink); }
+.r-cafe-facade .cups { position: absolute; left: 30%; right: 4%; bottom: 30cqh; display: flex; justify-content: space-around; align-items: flex-end; }
+.r-cafe-facade .cups i { position: relative; width: min(24cqh, 14cqw); height: 30cqh; background: #a8704a; border: 3px solid var(--ink); border-top-color: transparent; border-radius: 0 0 30% 30%; }
+.r-cafe-facade .cups i:nth-child(2) { height: 36cqh; background: #ffb0cd; }
+.r-cafe-facade .cups i:nth-child(3) { background: #ffb03a; }
+.r-cafe-facade .cups i::before { content: ''; position: absolute; left: 38%; top: -55%; width: 24%; height: 40%; border-radius: 99px; background: #fff; animation: cafe-steam 2.2s ease-in infinite; }
+.r-cafe-facade .cups i:nth-child(2)::before { animation-delay: -.8s; }
+.r-cafe-facade .cups i:nth-child(3)::before { animation-delay: -1.5s; }
+@keyframes cafe-swing { from { rotate: -7deg; } to { rotate: 7deg; } }
+@keyframes cafe-steam { 0% { translate: 0 30%; opacity: 0; } 30% { opacity: .9; } 100% { translate: 0 -60%; opacity: 0; } }
+
+/* ---------- 방 안 ---------- */
+.r-cafe .wrap { --b: max(3px, .45cqw); position: absolute; inset: 0; display: grid; grid-template-columns: 24cqw 1fr 24cqw; font-family: var(--font); color: var(--ink); background: #d3f1e7; }
+
+/* 양쪽 고르기 버튼 */
+.r-cafe .col { display: flex; flex-direction: column; gap: 1.5cqh; min-width: 0; min-height: 0; padding: 2cqh 1.3cqw 3cqh; background: var(--cream); }
+.r-cafe .bases { border-right: var(--b) solid var(--ink); }
+.r-cafe .tops { border-left: var(--b) solid var(--ink); }
+.r-cafe .hd { text-align: center; font-size: clamp(11px, 2.5cqw, 20px); line-height: 1.3; white-space: nowrap; }
+.r-cafe .opt { flex: 1; min-height: 0; display: flex; align-items: center; gap: .6cqw; padding: 0 .8cqw; margin: 0; overflow: hidden; background: #fff; border: var(--b) solid var(--ink); border-radius: 2cqw; box-shadow: 0 .7cqh 0 var(--ink); font-family: inherit; color: inherit; font-size: clamp(10px, 2.3cqw, 19px); letter-spacing: -.02em; white-space: nowrap; cursor: pointer; transition: transform .08s, box-shadow .08s, background-color .15s, opacity .2s; -webkit-tap-highlight-color: transparent; }
+.r-cafe .opt i { flex: none; font-style: normal; font-size: 4.3cqw; line-height: 1; }
+.r-cafe .opt:active { transform: translateY(.7cqh); box-shadow: 0 0 0 var(--ink); }
+.r-cafe .opt.on { background: var(--sun); transform: translateY(.4cqh); box-shadow: 0 .3cqh 0 var(--ink); }
+.r-cafe .serving .opt { opacity: .5; }
+.r-cafe .col.nudge { animation: cafe-nudge .5s; }
+@keyframes cafe-nudge { 20%, 60% { transform: translateX(-.8cqw); } 40%, 80% { transform: translateX(.8cqw); } }
+
+/* 가운데 */
+.r-cafe .mid { display: grid; grid-template-rows: auto 1fr auto; min-width: 0; min-height: 0; }
+.r-cafe .banner { display: grid; place-items: center; min-height: 12cqh; margin: 2cqh 1.6cqw 0; padding: .4cqh 1.6cqw; text-align: center; background: #fff; border: var(--b) solid var(--ink); border-radius: 3cqw; font-size: clamp(11px, 2.6cqw, 22px); line-height: 1.2; word-break: keep-all; }
+.r-cafe .banner.named { background: var(--sun); animation: cafe-pop .5s cubic-bezier(.3, 1.6, .5, 1); }
+@keyframes cafe-pop { from { transform: scale(.6) rotate(-3deg); } }
+.r-cafe .scene { position: relative; min-height: 0; }
+.r-cafe .scene::before { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 4cqh; background: #b98a5e; border-top: var(--b) solid var(--ink); border-bottom: var(--b) solid var(--ink); }
+.r-cafe .bar { display: flex; justify-content: center; gap: 2cqw; padding: 2cqh 0 3.2cqh; }
+.r-cafe .bar .h-btn { white-space: nowrap; }
+.r-cafe .bar .again { background: var(--sun); color: var(--ink); }
+.r-cafe .serving .bar .alt { visibility: hidden; }
+
+/* 컵 */
+.r-cafe .cup { --lift: 0cqh; --liq: #fff8e8; position: absolute; left: 5cqw; bottom: 3cqh; width: 21cqw; height: 44cqh; transition: translate .5s; }
+.r-cafe .cup.has-cream { --lift: 12cqh; }
+.r-cafe .serving .cup { translate: 3cqw 0; }
+.r-cafe .glass { position: absolute; inset: 0; z-index: 2; overflow: hidden; background: rgba(255, 255, 255, .55); border: var(--b) solid var(--ink); border-top: 0; border-radius: 0 0 4cqw 4cqw; }
+.r-cafe .glass::after { content: ''; position: absolute; left: 10%; top: 8%; width: 9%; height: 58%; border-radius: 99px; background: rgba(255, 255, 255, .7); }
+.r-cafe .liq { position: absolute; left: 0; right: 0; bottom: 0; height: 0; background: var(--liq); transition: height 1s cubic-bezier(.3, .8, .4, 1), background-color .3s; }
+.r-cafe .liq::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 2.4cqh; background: rgba(255, 255, 255, .35); }
+.r-cafe .cup.full .liq { height: 80%; }
+.r-cafe .cup.sip .liq { height: 7%; transition-duration: 1.7s; }
+.r-cafe .pour { position: absolute; z-index: 1; left: 50%; top: -15cqh; bottom: 1cqh; width: 2.8cqw; margin-left: -1.4cqw; background: var(--liq); border: var(--b) solid var(--ink); border-radius: 99px; opacity: 0; transform-origin: 50% 0; }
+.r-cafe .cup.pouring .pour { animation: cafe-pour 1s ease-out; }
+@keyframes cafe-pour { 0% { opacity: 1; transform: scaleY(0); } 30%, 80% { opacity: 1; transform: scaleY(1); } 100% { opacity: 0; transform: scaleY(1); } }
+.r-cafe .straw { position: absolute; z-index: 1; left: 62%; bottom: 4cqh; width: 2.2cqw; height: 54cqh; background: repeating-linear-gradient(180deg, var(--coral) 0 2.2cqh, #fff 2.2cqh 4.4cqh); border: var(--b) solid var(--ink); border-radius: 99px; rotate: 9deg; transform-origin: 50% 100%; }
+
+/* 토핑: 평소엔 숨어 있다가 has-* 가 붙으면 뿅 */
+.r-cafe .t { position: absolute; z-index: 3; opacity: 0; transform: scale(.2); pointer-events: none; transition: opacity .25s, transform .35s cubic-bezier(.3, 1.6, .5, 1), bottom .35s; }
+.r-cafe .t-cream { left: 4%; right: 4%; bottom: 33cqh; height: 14cqh; background: #fff; border: var(--b) solid var(--ink); border-radius: 50% 50% 42% 42% / 68% 68% 32% 32%; }
+.r-cafe .t-cream::before, .r-cafe .t-cream::after { content: ''; position: absolute; background: #fff; border: var(--b) solid var(--ink); border-bottom: 0; border-radius: 50% 50% 0 0 / 90% 90% 0 0; }
+.r-cafe .t-cream::before { left: 22%; right: 22%; top: -36%; height: 62%; }
+.r-cafe .t-cream::after { left: 40%; right: 40%; top: -60%; height: 34%; }
+.r-cafe .t-syrup { left: 5%; right: 5%; height: 9cqh; bottom: calc(31cqh + var(--lift) * .75); }
+.r-cafe .t-syrup svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.r-cafe .t-syrup path { fill: none; stroke: #6b3f22; stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 100; stroke-dashoffset: 100; transition: stroke-dashoffset .9s ease-out; }
+.r-cafe .cup.has-syrup .t-syrup path { stroke-dashoffset: 0; }
+.r-cafe .t-mallow { left: 0; right: 0; height: 6cqh; bottom: calc(33.5cqh + var(--lift) * .8); }
+.r-cafe .t-mallow i { position: absolute; bottom: 0; left: 9%; width: 4.4cqw; height: 4cqw; background: #fff; border: var(--b) solid var(--ink); border-radius: 1.3cqw; rotate: -12deg; }
+.r-cafe .t-mallow i:nth-child(2) { left: 67%; background: #ffd9ea; rotate: 14deg; }
+.r-cafe .t-mallow i:nth-child(3) { left: 31%; bottom: 1.6cqh; rotate: 6deg; }
+.r-cafe .t-sprk { left: 8%; right: 8%; height: 7cqh; bottom: calc(34cqh + var(--lift) * .72); }
+.r-cafe .t-sprk i { position: absolute; width: 1.6cqw; height: .7cqw; border-radius: 99px; outline: 1px solid rgba(58, 42, 77, .5); }
+.r-cafe .t-cherry { z-index: 4; left: 50%; width: 6.4cqw; margin-left: -3.2cqw; text-align: center; font-size: 5.6cqw; line-height: 1; bottom: calc(33cqh + var(--lift) * 1.45); }
+.r-cafe .cup.has-cream .t-cream,
+.r-cafe .cup.has-syrup .t-syrup,
+.r-cafe .cup.has-mallow .t-mallow,
+.r-cafe .cup.has-sprk .t-sprk,
+.r-cafe .cup.has-cherry .t-cherry { opacity: 1; transform: none; }
+/* 손님이 마시면 토핑도 냠 (위 규칙보다 뒤에 있어야 함) */
+.r-cafe .cup.sip .t.t { opacity: 0; transform: translateY(8cqh) scale(.5); transition: opacity .9s .7s, transform 1.2s .5s ease-in; }
+
+/* 손님 */
+.r-cafe .cust { position: absolute; right: 1cqw; bottom: 2cqh; width: 25cqw; display: grid; justify-items: center; gap: 1.2cqh; }
+.r-cafe .cust.in { animation: cafe-enter .5s cubic-bezier(.3, 1.4, .5, 1); }
+@keyframes cafe-enter { from { transform: translateX(14cqw); opacity: 0; } }
+.r-cafe .bub { position: relative; margin: 0; padding: 1cqh 1.2cqw; text-align: center; background: #fff; border: var(--b) solid var(--ink); border-radius: 2.2cqw; font-size: clamp(10px, 2.2cqw, 19px); line-height: 1.25; word-break: keep-all; }
+.r-cafe .face { font-style: normal; font-size: 13cqw; line-height: 1; }
+.r-cafe .cust.yum .face { animation: cafe-yum .4s ease-in-out infinite alternate; }
+@keyframes cafe-yum { to { transform: translateY(-1.6cqh) rotate(-6deg); } }

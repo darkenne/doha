@@ -1,0 +1,61 @@
+/* 4F 🔭 축구 전망대 — 모든 선택자는 .r-deck / .r-deck-facade 로 시작 */
+
+/* ---------- 건물 단면 미리보기 (유리 난간 발코니) ---------- */
+.r-deck-facade { position: absolute; inset: 0; overflow: hidden; background: linear-gradient(#9fdcff, #bfe9ff); }
+.r-deck-facade .df-fans { position: absolute; left: 24%; right: 2%; bottom: 37cqh; display: flex; justify-content: space-around; align-items: flex-end; }
+.r-deck-facade .df-fans span { position: relative; font-size: 44cqh; line-height: 1; animation: deck-peek 1.3s ease-in-out infinite alternate; animation-delay: calc(var(--i) * -.37s); }
+.r-deck-facade .df-fans i { position: absolute; left: 62%; top: 38%; font-style: normal; font-size: 30cqh; scale: 1 -1; rotate: 12deg; }
+.r-deck-facade .df-rail { position: absolute; left: 0; right: 0; bottom: 0; height: 42cqh; border-top: max(3px, 7cqh) solid var(--cream); box-shadow: 0 -3px 0 var(--ink);
+  background: repeating-linear-gradient(90deg, var(--ink) 0 3px, transparent 3px 26cqh), linear-gradient(115deg, rgba(255, 255, 255, .4) 0 12%, rgba(190, 232, 255, .22) 12% 46%, rgba(255, 255, 255, .38) 46% 52%, rgba(190, 232, 255, .22) 52%); }
+.r-deck-facade .df-rail::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 3px; background: var(--ink); }
+@keyframes deck-peek { from { translate: 0 6cqh; rotate: -4deg; } to { translate: 0 -3cqh; rotate: 4deg; } }
+
+/* ---------- 방 안 (위에서 내려다보기) ---------- */
+.r-deck .r-deck-root { position: absolute; inset: 0; overflow: hidden; background: #43a858; font-family: var(--font); }
+.r-deck .dk-cv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+/* 유리 바닥: 비스듬한 반짝임 + 유리판 이음매 */
+.r-deck .dk-glass { position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(90deg, transparent calc(33.3% - .15cqw), rgba(255, 255, 255, .45) 33.3%, transparent calc(33.3% + .15cqw), transparent calc(66.6% - .15cqw), rgba(255, 255, 255, .45) 66.6%, transparent calc(66.6% + .15cqw)),
+    linear-gradient(115deg, transparent 0 18%, rgba(255, 255, 255, .16) 18% 24%, transparent 24% 28%, rgba(255, 255, 255, .1) 28% 31%, transparent 31% 62%, rgba(255, 255, 255, .13) 62% 70%, transparent 70%),
+    rgba(150, 215, 255, .1); }
+/* 난간: 가운데 창만 뚫린 틀. 바깥은 커다란 그림자로 채움 */
+.r-deck .dk-frame { position: absolute; left: 5cqw; right: 5cqw; top: 7cqw; bottom: 11.5cqw; border: .55cqw solid var(--ink); border-radius: 2.6cqw; pointer-events: none;
+  box-shadow: 0 0 0 1.5cqw var(--cream), 0 0 0 2.05cqw var(--ink), 0 0 0 100cqw rgba(176, 226, 255, .72), inset 0 0 3cqw rgba(255, 255, 255, .35); }
+
+/* 구경꾼 (정수리와 어깨) */
+.r-deck .dk-fan { position: absolute; width: 0; height: 0; transform: rotate(var(--r)); pointer-events: none; }
+.r-deck .dk-fan i { position: absolute; display: block; border: max(2px, .4cqw) solid var(--ink); }
+.r-deck .dk-sh { left: -4.2cqw; top: -1.7cqw; width: 8.4cqw; height: 3.6cqw; border-radius: 50%; background: var(--c); }
+.r-deck .dk-hd { left: -2.2cqw; top: -3.6cqw; width: 4.4cqw; height: 4.4cqw; border-radius: 50%; background: var(--h); }
+.r-deck .dk-hand { top: -4.3cqw; width: 1.7cqw; height: 1.7cqw; border-radius: 50%; background: #ffd9b0; }
+.r-deck .dk-hand.l { left: -4.3cqw; }
+.r-deck .dk-hand.r { left: 2.6cqw; }
+.r-deck .cheer .dk-fan { animation: deck-fan .28s ease-out infinite alternate; animation-delay: calc(var(--i) * -.09s); }
+.r-deck .wave .dk-fan { animation: deck-fan .5s ease-in-out 2 alternate both; animation-delay: calc(var(--i) * .16s); }
+
+.r-deck .dk-score { position: absolute; left: 50%; top: .9cqw; translate: -50% 0; display: flex; align-items: center; gap: 1.2cqw; background: var(--ink); color: #fff; border-radius: 1.6cqw; padding: .5cqw 2cqw; font-size: clamp(13px, 3.1cqw, 26px); line-height: 1.25; white-space: nowrap; pointer-events: none; }
+.r-deck .dk-score i { font-style: normal; opacity: .7; }
+.r-deck .dk-score b { font-weight: 400; display: inline-block; min-width: 1.1em; text-align: center; border-radius: .8cqw; color: #fff; }
+.r-deck .dk-t0 b { background: var(--coral); }
+.r-deck .dk-t1 b { background: #4a94f2; }
+
+.r-deck .dk-banner { position: absolute; left: 0; right: 0; top: 21cqw; text-align: center; font-size: 9.5cqw; line-height: 1; color: #fff; -webkit-text-stroke: 1.3cqw var(--ink); paint-order: stroke fill; pointer-events: none; opacity: 0; transition: opacity .3s; }
+.r-deck .dk-banner.t0 { color: #ff8f84; }
+.r-deck .dk-banner.t1 { color: #7fb8ff; }
+.r-deck .dk-banner.show { opacity: 1; animation: deck-pop .45s cubic-bezier(.3, 1.6, .5, 1); }
+
+.r-deck .dk-go { position: absolute; right: 1.2cqw; top: .9cqw; font-size: clamp(11px, 2.3cqw, 19px); padding: .4cqw 1.5cqw; white-space: nowrap; }
+.r-deck .dk-cheers { position: absolute; left: 0; right: 0; bottom: 1.7cqw; display: flex; justify-content: center; gap: 1.5cqw; pointer-events: none; }
+.r-deck .dk-cheers .h-btn { pointer-events: auto; font-size: clamp(11px, 2.7cqw, 22px); padding: .9cqw 1.9cqw; white-space: nowrap; }
+.r-deck .dk-b1 { background: #4a94f2; }
+.r-deck .dk-b0.on, .r-deck .dk-b1.on { animation: deck-on .3s ease-in-out infinite alternate; }
+@container (max-width: 520px) {
+  .r-deck .dk-long { display: none; }
+  .r-deck .dk-cheers { gap: 1.2cqw; bottom: 1.2cqw; }
+  .r-deck .dk-cheers .h-btn { font-size: 13px; padding: 1.5cqw 2.4cqw; }
+  .r-deck .dk-go { font-size: 12px; padding: 1cqw 1.8cqw; }
+}
+
+@keyframes deck-fan { from { transform: rotate(var(--r)) translateY(0) scale(1); } to { transform: rotate(var(--r)) translateY(-1.5cqw) scale(1.18); } }
+@keyframes deck-pop { from { scale: .3; opacity: 0; } to { scale: 1; opacity: 1; } }
+@keyframes deck-on { from { filter: brightness(1); } to { filter: brightness(1.25); } }

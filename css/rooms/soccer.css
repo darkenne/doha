@@ -1,0 +1,84 @@
+/* 3F ⚽ 축구장 — 모든 선택자는 .r-soccer / .r-soccer-facade 로 시작 */
+
+/* ---------- 건물 단면 미리보기 (옆에서 본 경기장) ---------- */
+.r-soccer-facade { position: absolute; inset: 0; overflow: hidden; background: linear-gradient(#bfe9ff, #e8f8ff 72%); }
+.r-soccer-facade .sf-grass { position: absolute; left: 0; right: 0; bottom: 0; height: 24cqh; border-top: 3px solid var(--ink); background: repeating-linear-gradient(90deg, #58c26a 0 10cqh, #4db761 10cqh 20cqh); }
+.r-soccer-facade .sf-mid { position: absolute; left: 50%; bottom: 0; width: 3px; margin-left: -1px; height: 24cqh; background: #fff; opacity: .85; }
+.r-soccer-facade .sf-goal { position: absolute; bottom: 22cqh; width: 22cqh; height: 46cqh; border: 3px solid var(--ink);
+  background: repeating-linear-gradient(0deg, rgba(58, 42, 77, .35) 0 1px, transparent 1px 5cqh), repeating-linear-gradient(90deg, rgba(58, 42, 77, .35) 0 1px, transparent 1px 5cqh), rgba(255, 255, 255, .8); }
+.r-soccer-facade .sf-goal.l { left: 2%; border-radius: 75% 0 0 0; border-right-width: 5px; }
+.r-soccer-facade .sf-goal.r { right: 2%; border-radius: 0 75% 0 0; border-left-width: 5px; }
+.r-soccer-facade .sf-p { position: absolute; bottom: 21cqh; width: 10cqh; height: 21cqh; margin-left: -5cqh; animation: soccer-run 1.6s ease-in-out infinite alternate; }
+.r-soccer-facade .sf-p::before { content: ''; position: absolute; left: 0; top: 0; width: 10cqh; height: 10cqh; border-radius: 50%; background: #ffd9b0; border: 2px solid var(--ink); z-index: 1; }
+.r-soccer-facade .sf-p::after { content: ''; position: absolute; left: 0; top: 8cqh; width: 10cqh; height: 13cqh; border-radius: 4cqh 4cqh 2cqh 2cqh; background: var(--coral); border: 2px solid var(--ink); }
+.r-soccer-facade .sf-p.blue::after { background: #4a94f2; }
+.r-soccer-facade .sf-p.p1 { left: 30%; }
+.r-soccer-facade .sf-p.p2 { left: 44%; animation-delay: -.5s; animation-direction: alternate-reverse; }
+.r-soccer-facade .sf-p.p3 { left: 60%; animation-delay: -1s; }
+.r-soccer-facade .sf-p.p4 { left: 75%; animation-delay: -.2s; animation-direction: alternate-reverse; }
+.r-soccer-facade .sf-bx { position: absolute; left: 0; bottom: 21cqh; width: 100%; animation: soccer-bx 4.2s ease-in-out infinite alternate; }
+.r-soccer-facade .sf-by { width: 14cqh; font-size: 12cqh; line-height: 1; text-align: center; animation: soccer-by .62s cubic-bezier(.2, .6, .5, 1) infinite alternate; }
+@keyframes soccer-run { 0% { translate: -7cqh 0; } 25% { translate: -3.5cqh -4cqh; } 50% { translate: 0 0; } 75% { translate: 3.5cqh -4cqh; } 100% { translate: 7cqh 0; } }
+@keyframes soccer-bx { from { translate: 16cqw 0; } to { translate: 80cqw 0; } }
+@keyframes soccer-by { from { translate: 0 0; } to { translate: 0 -38cqh; } }
+
+/* ---------- 방 안 (승부차기) ---------- */
+.r-soccer .r-soccer-root { position: absolute; inset: 0; overflow: hidden; background: #58c26a; font-family: var(--font); cursor: pointer; }
+.r-soccer .sc-stands { position: absolute; left: 0; right: 0; top: 0; height: 20cqw; padding-top: 6.6cqw; background: linear-gradient(#7d5fd0, #a98bf0); border-bottom: .5cqw solid var(--ink); }
+.r-soccer .sc-row { display: flex; justify-content: space-around; font-size: 4.6cqw; line-height: 1.15; }
+.r-soccer .sc-row + .sc-row { padding: 0 3.5cqw; }
+.r-soccer .sc-row span { display: inline-block; animation: soccer-sway 1.8s ease-in-out infinite alternate; animation-delay: var(--d, 0s); }
+.r-soccer .cheer .sc-row span { animation: soccer-jump .3s ease-out infinite alternate; animation-delay: var(--d, 0s); }
+.r-soccer .sc-boards { position: absolute; left: 0; right: 0; top: 20cqw; height: 4.5cqw; border-bottom: .5cqw solid var(--ink); background: repeating-linear-gradient(90deg, var(--sun) 0 16cqw, var(--coral) 16cqw 32cqw, var(--mint) 32cqw 48cqw, var(--pink) 48cqw 64cqw); }
+.r-soccer .sc-field { position: absolute; left: 0; right: 0; top: 24.5cqw; bottom: 0; background: repeating-linear-gradient(#58c26a 0 6.3cqw, #4db761 6.3cqw 12.6cqw); }
+.r-soccer .sc-lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.r-soccer .sc-lines polygon, .r-soccer .sc-lines line { fill: none; stroke: #fff; stroke-width: .7; stroke-linejoin: round; opacity: .9; }
+.r-soccer .sc-lines .spot { fill: #fff; opacity: .75; }
+
+.r-soccer .sc-goal { position: absolute; left: 24cqw; top: 11cqw; width: 52cqw; height: 24cqw; border: 1.5cqw solid #fff; border-bottom: 0; border-radius: 1.4cqw 1.4cqw 0 0; box-shadow: 0 0 0 .5cqw var(--ink), inset 0 0 0 .5cqw var(--ink);
+  background: repeating-linear-gradient(0deg, rgba(255, 255, 255, .75) 0 .25cqw, transparent .25cqw 2.6cqw), repeating-linear-gradient(90deg, rgba(255, 255, 255, .75) 0 .25cqw, transparent .25cqw 2.6cqw), rgba(58, 42, 77, .3); }
+.r-soccer .netshake .sc-goal { animation: soccer-net .5s ease-out; }
+
+.r-soccer .sc-keeper { position: absolute; left: 0; top: 0; width: 0; height: 0; will-change: transform; }
+.r-soccer .sc-kin { position: absolute; left: -5cqw; top: -6.5cqw; width: 10cqw; height: 13cqw; animation: soccer-kbob .45s ease-in-out infinite alternate; }
+.r-soccer .sc-kin i { position: absolute; font-style: normal; line-height: 1; }
+.r-soccer .sc-kbody { left: 1.8cqw; top: 5.2cqw; width: 6.4cqw; height: 5.8cqw; background: var(--sun); border: .5cqw solid var(--ink); border-radius: 2.2cqw 2.2cqw 1.4cqw 1.4cqw; }
+.r-soccer .sc-kleg { top: 10.2cqw; width: 2.2cqw; height: 2.8cqw; background: var(--ink); border-radius: 0 0 1cqw 1cqw; }
+.r-soccer .sc-kleg.l { left: 2.4cqw; }
+.r-soccer .sc-kleg.r { left: 5.4cqw; }
+.r-soccer .sc-khead { left: 0; right: 0; top: -.4cqw; text-align: center; font-size: 6.2cqw; }
+.r-soccer .sc-kglove { top: 3.2cqw; font-size: 3.6cqw; }
+.r-soccer .sc-kglove.l { left: -1.9cqw; rotate: -25deg; }
+.r-soccer .sc-kglove.r { right: -1.9cqw; rotate: 25deg; scale: -1 1; }
+
+.r-soccer .sc-shadow { position: absolute; left: 0; top: 0; width: 7cqw; height: 2cqw; margin: -1cqw 0 0 -3.5cqw; border-radius: 50%; background: rgba(35, 70, 45, .38); pointer-events: none; }
+.r-soccer .sc-ball { position: absolute; left: 0; top: 0; width: 7cqw; height: 7cqw; margin: -3.5cqw 0 0 -3.5cqw; font-size: 6.3cqw; line-height: 7cqw; text-align: center; will-change: transform; pointer-events: none; }
+
+.r-soccer .sc-aim { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; opacity: 0; }
+.r-soccer .sc-aim.on { opacity: 1; }
+.r-soccer .sc-aim .a-out { stroke: var(--ink); stroke-width: 1.7; stroke-linecap: round; }
+.r-soccer .sc-aim .a-in { stroke: #fff; stroke-width: .8; stroke-linecap: round; stroke-dasharray: 2.2 1.8; }
+.r-soccer .sc-aim .a-ring { fill: rgba(255, 255, 255, .4); stroke: var(--coral); stroke-width: .8; }
+.r-soccer .sc-aim .a-dot { fill: var(--coral); }
+
+.r-soccer .sc-banner { position: absolute; left: 0; right: 0; top: 36.5cqw; text-align: center; font-size: 11cqw; line-height: 1; color: var(--sun); -webkit-text-stroke: 1.3cqw var(--ink); paint-order: stroke fill; pointer-events: none; opacity: 0; }
+.r-soccer .sc-banner.sm { top: 38.5cqw; font-size: 6.2cqw; color: #fff; -webkit-text-stroke-width: 1cqw; }
+.r-soccer .sc-banner.show { opacity: 1; animation: soccer-pop .45s cubic-bezier(.3, 1.6, .5, 1); }
+
+.r-soccer .sc-hud { position: absolute; left: 1.4cqw; top: 1.2cqw; display: flex; gap: 1cqw; pointer-events: none; }
+.r-soccer .sc-hud span { background: #fff; border: max(2px, .45cqw) solid var(--ink); border-radius: 999px; padding: .3cqw 1.6cqw; font-size: clamp(12px, 3cqw, 24px); white-space: nowrap; }
+.r-soccer .sc-hud b { font-weight: 400; color: var(--coral); }
+.r-soccer .sc-hud .hot { background: var(--sun); animation: soccer-hot .4s ease-in-out infinite alternate; }
+.r-soccer .sc-go { position: absolute; right: 1.4cqw; top: 1.1cqw; font-size: clamp(12px, 2.6cqw, 21px); padding: .5cqw 1.8cqw; white-space: nowrap; }
+.r-soccer .sc-hint { position: absolute; left: 1.4cqw; bottom: 1.4cqw; background: rgba(255, 255, 255, .92); border: max(2px, .4cqw) solid var(--ink); border-radius: 2cqw; padding: .7cqw 1.6cqw; font-size: clamp(11px, 2.5cqw, 20px); line-height: 1.3; pointer-events: none; transition: opacity .3s; }
+.r-soccer .sc-hint.gone { opacity: 0; }
+.r-soccer .sc-hint.nudge { animation: soccer-nudge .5s; }
+@container (max-width: 520px) { .r-soccer .sc-long { display: none; } .r-soccer .sc-go { padding: 1.1cqw 2cqw; } }
+
+@keyframes soccer-sway { from { translate: 0 0; } to { translate: 0 -.5cqw; } }
+@keyframes soccer-jump { from { translate: 0 0; } to { translate: 0 -2.2cqw; } }
+@keyframes soccer-net { 0% { scale: 1 1; } 30% { scale: 1.02 1.05; } 60% { scale: .99 .98; } 100% { scale: 1 1; } }
+@keyframes soccer-kbob { from { translate: 0 0; } to { translate: 0 -.6cqw; } }
+@keyframes soccer-pop { from { scale: .3; opacity: 0; } to { scale: 1; opacity: 1; } }
+@keyframes soccer-hot { from { scale: 1; } to { scale: 1.07; } }
+@keyframes soccer-nudge { 0%, 100% { scale: 1; } 40% { scale: 1.15; } }
