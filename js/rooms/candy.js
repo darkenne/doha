@@ -47,6 +47,15 @@
       const cancel = (id) => { clearTimeout(id); timers.delete(id); };
       const kick = (el, cls) => { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); };
 
+      // 짧은 효과음: 아주 빠르게 연달아 눌러도 120ms 에 한 번만
+      let lastSfx = 0, lastLand = 0;
+      const sfx = (kind, opts) => {
+        const now = Date.now();
+        if (now - lastSfx < 120) return;
+        lastSfx = now;
+        api.beep(kind, opts);
+      };
+
       let bag = [];        // 담긴 사탕 종류 번호들
       let order = [];      // [{ k, c }]
       let orderText = '';
@@ -138,7 +147,7 @@
         cancel(hintTimer);
         say.textContent = text;
         kick(cust, 'wig');
-        api.beep('tick');
+        sfx('wrong');
         hintTimer = later(() => { say.textContent = orderText; }, 2800);
       }
 
@@ -152,7 +161,7 @@
           b.addEventListener('click', () => {
             if (busy) return;
             bag.splice(i, 1);
-            api.beep('tick');
+            sfx('remove');
             renderBag(-1);
           });
           items.appendChild(b);
@@ -174,7 +183,7 @@
         f.style.top = ((ay - sr.top) / sr.height) * 100 + '%';
         root.appendChild(f);
         if (!f.animate) { f.remove(); return; }
-        const hop = Math.min(0, dy / 2) - sr.height * 0.2;
+        const hop = Math.min(0, dy / 2) - Math.min(sr.width * 0.625, sr.height) * 0.2;
         const anim = f.animate([
           { transform: 'translate(-50%,-50%) scale(1)' },
           { transform: 'translate(calc(-50% + ' + dx / 2 + 'px), calc(-50% + ' + hop + 'px)) scale(1.35) rotate(180deg)', offset: 0.5 },
@@ -187,7 +196,14 @@
         if (busy) return;
         if (bag.length >= BAG_MAX) { hint('봉지가 꽉 찼어요! 눌러서 빼 줘요'); return; }
         bag.push(k);
-        api.beep('pop');
+        sfx('hop');                              // 병에서 폴짝
+        // 봉지에 쏙 (날아가는 시간 420ms). 방금 다른 소리가 났으면 생략하고, 다음 폴짝 소리를 막지 않는다
+        later(() => {
+          const now = Date.now();
+          if (now - lastSfx < 120 || now - lastLand < 120) return;
+          lastLand = now;
+          api.beep('place');
+        }, 400);
         kick(jar, 'tap');
         fly(KINDS[k].e, jar);
         renderBag(bag.length - 1);
@@ -219,16 +235,21 @@
         cust.classList.add('happy');
         bagEl.classList.add('go');
         servedEl.textContent = '⭐ ' + served + '명';
-        api.beep('win');
         api.confetti();
-        if (served === 1) api.award('🍭', '사탕 가게 첫 손님');
-        if (served === 3) api.award('🍬', '사탕 가게 손님 3명');
-        if (served === 5) api.award('🏆', '사탕 가게 손님 5명');
+        // 소리 순서: 딱 맞음(새 스티커면 뼈대의 coin 이 대신) → 봉지가 손님에게 슝 → 도착하면 축하
+        let fresh = false;
+        if (served === 1) fresh = api.award('🍭', '사탕 가게 첫 손님');
+        if (served === 3) fresh = api.award('🍬', '사탕 가게 손님 3명');
+        if (served === 5) fresh = api.award('🏆', '사탕 가게 손님 5명');
+        if (!fresh) api.beep('correct');
+        later(() => api.beep('whoosh', { dur: 0.7 }), 320);
+        later(() => api.beep(served % 5 === 0 ? 'fanfare' : 'win'), 1150);
         later(() => {
           bag = [];
           bagEl.classList.remove('go');
           renderBag(-1);
           newCustomer();
+          api.beep('bell', { dur: 0.45 });         // 딸랑, 다음 손님
           busy = false;
         }, 1900);
       }

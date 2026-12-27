@@ -124,7 +124,7 @@
       S.st = 'down'; S.goto = null;
       setAim(null);
       cab.classList.add('busy');
-      api.beep('tick');
+      api.beep('drop', { dur: Math.max(0.2, (S.to - S.c) / 80) });   // 내려가는 시간만큼
     }
 
     function addToShelf(toy) {
@@ -140,21 +140,32 @@
       toy.el.remove();
       won++;
       addToShelf(toy);
+      let got = false;   // 새 스티커를 받으면 뼈대가 coin 소리를 낸다
       if (toy.rare) {
         say('우와! 반짝반짝 ' + toy.e + ' 를 뽑았어요!');
-        api.beep('win'); api.confetti();
-        api.award(toy.e, '반짝 장난감 뽑기');
+        api.confetti();
+        got = api.award(toy.e, '반짝 장난감 뽑기') || got;
       } else {
         say(toy.e + ' 뽑았다! 최고예요!');
-        api.beep(won === 1 ? 'win' : 'coin');
       }
-      if (won === 1) api.award('🧸', '첫 장난감 뽑기');
-      if (won === 3) api.award('🎁', '장난감 3개 뽑기');
-      if (!pile.length) {
-        api.award('🏆', '뽑기 기계 싹쓸이');
+      if (won === 1) got = api.award('🧸', '첫 장난감 뽑기') || got;
+      if (won === 3) got = api.award('🎁', '장난감 3개 뽑기') || got;
+      const sweep = !pile.length;
+      if (sweep) {
+        got = api.award('🏆', '뽑기 기계 싹쓸이') || got;
         api.confetti();
-        after(0.9, () => { refill(); say('새 장난감이 가득 왔어요!'); api.beep('pop'); });
+        after(1.35, () => { refill(); say('새 장난감이 가득 왔어요!'); api.beep('bubble'); });
       }
+      // 결과 소리는 한 번만. 스티커 소리와 겹치지 않게 살짝 뒤에.
+      const kind = sweep ? 'fanfare' : toy.rare ? 'sparkle' : won === 1 ? 'win' : 'correct';
+      if (got) after(0.28, () => api.beep(kind)); else api.beep(kind);
+    }
+
+    // 집게가 옆으로 움직이는 동안 0.15초에 한 번만 드르륵
+    let moveAt = -9;
+    function moveSound(x0) {
+      if (Math.abs(S.x - x0) < 0.01 || clock - moveAt < 0.15) return;
+      moveAt = clock; api.beep('move');
     }
 
     function step(dt) {
@@ -173,6 +184,7 @@
 
       switch (S.st) {
         case 'idle': {
+          const x0 = S.x;
           const dir = (keys.bl || keys.kl ? -1 : 0) + (keys.br || keys.kr ? 1 : 0);
           if (dir) { S.goto = null; S.x += dir * 40 * dt; }
           else if (S.goto != null) {
@@ -180,6 +192,7 @@
             if (Math.abs(d) <= m) { S.x = S.goto; S.goto = null; } else S.x += Math.sign(d) * m;
           }
           S.x = Math.max(MIN_X, Math.min(MAX_X, S.x));
+          moveSound(x0);
           setAim(nearest());
           break;
         }
@@ -198,9 +211,14 @@
               const p = (won === 0 || lastSlip) ? 0 : (off < 3 ? 0.06 : 0.22);
               S.slip = Math.random() < p;
               S.slipAt = S.to - 22;
-              api.beep('pop');
+              api.beep('grab');
+              // 들어 올리는 소리: 미끄러질 거면 그 순간까지만
+              const rise = ((S.slip ? S.to - S.slipAt : S.to - REST) / 62) - 0.1;
+              after(0.1, () => api.beep('lift', { dur: Math.max(0.15, rise) }));
             } else {
               say('조금만 옆으로! 다시 해 봐요 💪');
+              api.beep('wrong');
+              after(0.34, () => api.beep('lift', { dur: Math.max(0.15, (S.c - REST) / 62) }));
             }
             S.st = 'up';
           }
@@ -210,9 +228,9 @@
           if (S.held && S.slip && S.c <= S.slipAt) {
             const t = S.held; S.held = null; S.slip = false; lastSlip = true;
             t.el.classList.remove('held');
-            fallers.push({ toy: t, vy: 0, to: t.y, done: (toy) => { toy.cx = toy.x; place(toy); pile.push(toy); } });
+            fallers.push({ toy: t, vy: 0, to: t.y, done: (toy) => { toy.cx = toy.x; place(toy); pile.push(toy); api.beep('thud'); } });
             say('앗, 미끄덩! 한 번 더 해 봐요!');
-            api.beep('tick');
+            api.beep('slip');
           }
           if (S.c <= REST) {
             S.c = REST;
@@ -221,7 +239,7 @@
           }
           break;
         case 'carry':
-          S.x -= 48 * dt;
+          { const x0 = S.x; S.x -= 48 * dt; moveSound(x0); }
           if (S.x <= CHUTE_X) { S.x = CHUTE_X; S.st = 'open'; S.t = 0; }
           break;
         case 'open':
@@ -230,8 +248,10 @@
             const t = S.held; S.held = null;
             t.cx = CHUTE_X;
             fallers.push({ toy: t, vy: 0, to: 120, done: win });
-          }
-          if (S.t >= 0.26) { S.grip = 0; S.st = 'idle'; cab.classList.remove('busy'); }
+            api.beep('remove');   // 집게가 놓는 소리
+          } else if (!S.snd) { api.beep('switch'); }
+          S.snd = true;
+          if (S.t >= 0.26) { S.grip = 0; S.st = 'idle'; S.snd = false; cab.classList.remove('busy'); }
           break;
       }
 

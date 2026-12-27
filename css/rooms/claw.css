@@ -77,3 +77,24 @@
 @keyframes claw-down { 50% { translate: 0 20%; } }
 
 @container (max-width: 520px) { .r-claw .cl-ctrl .h-btn { height: 14.5cqh; } }
+
+/* ---------- 휴대폰 세로 (무대 16:25): 말풍선 → 기계 → 큰 버튼 → 선반 ---------- */
+@container (orientation: portrait) {
+  .r-claw .cl-side { position: static; display: contents; }
+  .r-claw .cl-say { position: absolute; left: 3cqw; top: 2.5cqw; width: 94cqw; height: 13cqw; min-height: 0; padding: 0 3cqw; border-radius: 4cqw; font-size: max(15px, 4.4cqw); }
+  .r-claw .cl-cab { left: 3cqw; top: 19cqw; width: 94cqw; height: 72cqw; border-radius: 5cqw; }
+  .r-claw .cl-toy { font-size: 11cqw; }
+  .r-claw .cl-toy.back { font-size: 9.7cqw; }
+  .r-claw .cl-cable { left: -.6cqw; width: 1.2cqw; }
+  .r-claw .cl-head { left: -6.25cqw; width: 12.5cqw; }
+  .r-claw .cl-chute { border-radius: 0 3cqw 0 0; }
+  .r-claw .cl-chute span { font-size: max(13px, 3.6cqw); }
+  .r-claw .cl-ctrl { left: 3cqw; top: 95cqw; width: 94cqw; height: 22cqw; gap: 3cqw; }
+  .r-claw .cl-ctrl .h-btn { height: 20cqw; }
+  .r-claw .cl-l, .r-claw .cl-r { width: 26cqw; font-size: max(24px, 9cqw); }
+  .r-claw .cl-go { width: 36cqw; font-size: max(22px, 8cqw); }
+  .r-claw .cl-shelf { position: absolute; left: 3cqw; top: 121cqw; width: 94cqw; height: 32.5cqw; border-radius: 4cqw; }
+  .r-claw .cl-shelf-t { padding: 1cqw 2cqw; font-size: max(15px, 4.4cqw); }
+  .r-claw .cl-won { gap: .6cqw; padding: .6cqw 1cqw; background: repeating-linear-gradient(transparent 0 10.6cqw, rgba(201, 143, 95, .55) 10.6cqw 11.4cqw); }
+  .r-claw .cl-w { font-size: 8.2cqw; line-height: 11.4cqw; height: 11.4cqw; }
+}

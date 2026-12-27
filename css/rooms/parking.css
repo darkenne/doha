@@ -51,8 +51,34 @@
 .r-parking .pk-hud b { display: grid; place-items: center; width: 6cqw; height: 6cqw; font-weight: 400; font-size: 4.4cqw; line-height: 1; text-shadow: none; background: #2f7de1; border: max(2px, .4cqw) solid #fff; outline: max(2px, .4cqw) solid var(--ink); border-radius: 1.2cqw; }
 /* 공용 .h-btn.sun 은 base.css 의 하늘 해(.sun)와 겹쳐서 쓰지 않음 */
 .r-parking .pk-honk-btn { position: absolute; left: 1.5cqw; bottom: 5cqh; z-index: 20; white-space: nowrap; background: var(--sun); color: var(--ink); }
-.r-parking .pk-toot { position: absolute; bottom: 7cqh; z-index: 25; font-size: 4cqw; white-space: nowrap; color: var(--sun); text-shadow: 0 .4cqw 0 var(--ink), .3cqw 0 0 var(--ink), -.3cqw 0 0 var(--ink), 0 -.3cqw 0 var(--ink); pointer-events: none; animation: parking-toot .9s ease-out forwards; }
+.r-parking .pk-toot { position: absolute; left: calc(20cqw + var(--tx, 0) * 2cqw); bottom: 7cqh; z-index: 25; font-size: 4cqw; white-space: nowrap; color: var(--sun); text-shadow: 0 .4cqw 0 var(--ink), .3cqw 0 0 var(--ink), -.3cqw 0 0 var(--ink), 0 -.3cqw 0 var(--ink); pointer-events: none; animation: parking-toot .9s ease-out forwards; }
 @keyframes parking-toot { from { translate: 0 0; scale: .5; opacity: 1; } to { translate: 0 -12cqh; scale: 1.3; opacity: 0; } }
 
 .r-parking .pk-banner { position: absolute; left: 50%; top: 50%; z-index: 40; translate: -50% -50%; padding: 1cqw 5cqw; white-space: nowrap; font-size: 12cqw; line-height: 1.2; color: #fff; background: var(--coral); border: max(4px, .8cqw) solid var(--ink); border-radius: 4cqw; box-shadow: 0 max(5px, 1cqw) 0 var(--ink); pointer-events: none; opacity: 0; scale: .3; rotate: -4deg; transition: opacity .2s, scale .35s cubic-bezier(.3, 1.7, .5, 1); }
 .r-parking .pk-banner.on { opacity: 1; scale: 1; }
+
+/* ---------- 휴대폰 세로 (무대 16:25): 위 정사각형이 주차장, 아래는 말풍선과 큰 단추 ---------- */
+@container (orientation: portrait) {
+  .r-parking::before { content: ''; position: absolute; left: 0; right: 0; top: 100cqw; bottom: 0; background: #57526b; border-top: max(3px, .8cqw) solid var(--ink); }
+  .r-parking .pk-lane { top: 41cqw; height: 18cqw; padding: 0 2cqw 0 25cqw; font-size: 7cqw; background: repeating-linear-gradient(90deg, #6f6b80 0 4cqw, transparent 4cqw 9cqw), linear-gradient(transparent calc(50% - .4cqw), rgba(255, 255, 255, .55) calc(50% - .4cqw) calc(50% + .4cqw), transparent calc(50% + .4cqw)), #6f6b80; }
+  .r-parking .pk-bay { width: 22cqw; height: 34cqw; border-width: 1cqw; }
+  .r-parking .pk-bay.top { top: 7cqw; border-radius: 3cqw 3cqw 0 0; }
+  .r-parking .pk-bay.bot { top: 59cqw; border-radius: 0 0 3cqw 3cqw; }
+  .r-parking .pk-bay b { width: 10.5cqw; height: 10.5cqw; font-size: 6.8cqw; }
+  .r-parking .pk-bay.top b { top: -6cqw; }
+  .r-parking .pk-bay.bot b { bottom: -6cqw; }
+  .r-parking .pk-bay::before { inset: 26% 22%; border-width: .6cqw; border-radius: 2cqw; }
+  .r-parking .pk-bay.pk-yay::after { font-size: 13cqw; }
+  .r-parking .pk-pillar { width: 3.4cqw; height: 3.4cqw; }
+  .r-parking .pk-car { width: 20cqw; height: 10cqw; }
+
+  .r-parking .pk-bubble { left: 4cqw; top: 105cqw; width: 92cqw; padding: 2.6cqw 2cqw; font-size: 6.2cqw; line-height: 1.3; border-width: .9cqw; border-radius: 5cqw; transform-origin: 14% 0; }
+  .r-parking .pk-bubble::after { left: 10%; bottom: auto; top: -2.9cqw; width: 4cqw; height: 4cqw; border-width: .9cqw; rotate: 225deg; }
+  .r-parking .pk-bubble i { width: 5.6cqw; height: 5.6cqw; margin-right: 1.4cqw; vertical-align: -.7cqw; border-width: .7cqw; }
+  .r-parking .pk-hud { left: 5cqw; top: auto; bottom: 8.5cqw; gap: 2.4cqw; font-size: 6.4cqw; text-shadow: 0 .5cqw 0 var(--ink); }
+  .r-parking .pk-hud b { width: 12cqw; height: 12cqw; font-size: 8.6cqw; border-width: .8cqw; outline-width: .7cqw; border-radius: 2.6cqw; }
+  .r-parking .pk-honk-btn { left: auto; right: 5cqw; bottom: 6cqw; font-size: 7cqw; padding: 3.6cqw 7cqw; border-width: .9cqw; box-shadow: 0 1.4cqw 0 var(--ink); }
+  .r-parking .pk-honk-btn:active { transform: translateY(1.4cqw); box-shadow: 0 0 0 var(--ink); }
+  .r-parking .pk-toot { left: calc(3cqw + var(--tx, 0) * 5cqw); bottom: auto; top: 30cqw; font-size: 7cqw; }
+  .r-parking .pk-banner { top: 50cqw; font-size: 17cqw; padding: 1.5cqw 6cqw; }
+}

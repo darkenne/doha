@@ -2,13 +2,15 @@
 (function () {
   'use strict';
 
-  /* 좌표는 160×100 가상 단위 (1칸 = .625cqw = 1cqh) */
+  /* 좌표는 가상 단위. 가로(16:10): 160×100, 1칸 = .625cqw × 1cqh.
+     세로(휴대폰): 위쪽 100×100 정사각형이 주차장, 1칸 = 1cqw × 1cqw. */
   const INK = '#3a2a4d';
   const COLORS = [
     { n: '빨간색', c: '#ff6f61' }, { n: '노란색', c: '#ffc94d' }, { n: '초록색', c: '#58c26a' },
     { n: '파란색', c: '#4aa8f0' }, { n: '보라색', c: '#8e6fe0' }, { n: '분홍색', c: '#ff9ecb' },
   ];
-  const BX = [66, 98, 130], LANE = 50, WAITX = 26, TURN = 12;
+  const GEO_WIDE = { ux: 0.625, yu: 'cqh', BX: [66, 98, 130], HALF: 14, LANE: 50, WAITX: 26, TURN: 12, TOPY: 27, BOTY: 73, START: -18, EXIT: 182, PX: [50, 82, 114, 146], PY: [39, 61] };
+  const GEO_TALL = { ux: 1, yu: 'cqw', BX: [38, 62, 86], HALF: 11, LANE: 50, WAITX: 12, TURN: 12, TOPY: 26, BOTY: 74, START: -14, EXIT: 116, PX: [26, 50, 74, 98], PY: [38.5, 61.5] };
   const TYPES = [
     { k: 'sedan', c: '#ff9a3c' }, { k: 'sedan', c: '#35c2b0' }, { k: 'taxi', c: '#ffd23f' }, { k: 'bus', c: '#7ed957' },
     { k: 'police', c: '#ffffff' }, { k: 'fire', c: '#f0453a' }, { k: 'race', c: '#b08cff' },
@@ -42,14 +44,13 @@
     }
     return { total, pose };
   }
-  const bayY = (i) => (i < 3 ? 27 : 73);
-  function parkPath(i) {
-    const bx = BX[i % 3], dir = i < 3 ? -1 : 1, pts = [[WAITX, LANE], [bx - TURN, LANE]];
+  function parkPath(G, i) {
+    const bx = G.BX[i % 3], dir = i < 3 ? -1 : 1, LANE = G.LANE, TURN = G.TURN, pts = [[G.WAITX, LANE], [bx - TURN, LANE]];
     for (let s = 1; s <= 14; s++) {
       const t = s / 14, u = 1 - t; // 2차 베지어: (bx-TURN,50) → 꼭짓점 (bx,50) → (bx,50±TURN)
       pts.push([u * u * (bx - TURN) + 2 * u * t * bx + t * t * bx, LANE + t * t * TURN * dir]);
     }
-    pts.push([bx, bayY(i)]);
+    pts.push([bx, i < 3 ? G.TOPY : G.BOTY]);
     return poly(pts);
   }
 
@@ -116,6 +117,14 @@
       };
       const cancel = (id) => { clearTimeout(id); timers.delete(id); };
 
+      /* 스티커는 그 순간의 효과음이 끝난 뒤에 준다 (뼈대의 스티커 소리와 겹치지 않게). 닫히면 바로 줌 */
+      const owed = [];
+      function earn(emoji, label, ms) {
+        const a = [emoji, label];
+        owed.push(a);
+        later(() => { owed.splice(owed.indexOf(a), 1); api.award(emoji, label); }, ms);
+      }
+
       stage.innerHTML =
         '<div class="pk-lane"><span>➜</span><span>➜</span><span>➜</span></div>' +
         '<div class="pk-bays"></div>' +
@@ -128,11 +137,12 @@
       const bubble = stage.querySelector('.pk-bubble'), banner = stage.querySelector('.pk-banner');
       const countEl = stage.querySelector('.pk-count');
 
-      let colors = [], occ = [], target = -1, current = null, state = 'idle', wrong = 0, askT = 0, lastType = null;
+      let colors = [], occ = [], target = -1, current = null, state = 'idle', wrong = 0, askT = 0, lastType = null, lastHonk = -1e9;
 
       /* ---------- 움직임 ---------- */
+      let G = stage.clientHeight > stage.clientWidth ? GEO_TALL : GEO_WIDE;
       function place(car, p) {
-        car.el.style.transform = 'translate(calc(' + (p.x * 0.625).toFixed(3) + 'cqw - 50%), calc(' + p.y.toFixed(3) + 'cqh - 50%)) rotate(' + p.r.toFixed(2) + 'deg)';
+        car.el.style.transform = 'translate(calc(' + (p.x * G.ux).toFixed(3) + 'cqw - 50%), calc(' + p.y.toFixed(3) + G.yu + ' - 50%)) rotate(' + p.r.toFixed(2) + 'deg)';
       }
       function tick(now) {
         raf = 0;
@@ -140,13 +150,14 @@
         for (let i = tweens.length - 1; i >= 0; i--) {
           const tw = tweens[i];
           const k = Math.max(0, Math.min(1, (now - tw.t0) / tw.dur));
-          place(tw.car, tw.path.pose(tw.from + (tw.to - tw.from) * tw.ease(k)));
+          place(tw.car, tw.s.path.pose(tw.s.from + (tw.s.to - tw.s.from) * tw.ease(k)));
           if (k >= 1) { tweens.splice(i, 1); if (tw.done) tw.done(); }
         }
         if (tweens.length && !raf && !dead) raf = requestAnimationFrame(tick);
       }
-      function drive(car, path, from, to, dur, ease, done) {
-        tweens.push({ car, path, from, to, dur, ease, done, t0: performance.now() });
+      /* spec(): 지금 배치(G)에 맞는 { path, from, to } — 화면이 돌아가면 다시 계산 */
+      function drive(car, spec, dur, ease, done) {
+        tweens.push({ car, spec, s: spec(), dur, ease, done, t0: performance.now() });
         if (!raf) raf = requestAnimationFrame(tick);
       }
 
@@ -156,21 +167,36 @@
         const b = document.createElement('button');
         b.type = 'button';
         b.className = 'pk-bay ' + (i < 3 ? 'top' : 'bot');
-        b.style.left = ((BX[i % 3] - 14) * 0.625) + 'cqw';
         const n = document.createElement('b'); n.textContent = i + 1;
         b.appendChild(n);
         b.addEventListener('click', () => tapBay(i));
         baysEl.appendChild(b);
         bays.push(b);
       }
-      [50, 82, 114, 146].forEach((x) => {
-        [39, 61].forEach((y) => {
-          const p = document.createElement('i');
-          p.className = 'pk-pillar';
-          p.style.left = (x * 0.625) + 'cqw'; p.style.top = y + 'cqh';
-          baysEl.appendChild(p);
-        });
-      });
+      const pillars = [];
+      for (let i = 0; i < 8; i++) {
+        const p = document.createElement('i');
+        p.className = 'pk-pillar';
+        baysEl.appendChild(p);
+        pillars.push(p);
+      }
+      function layout() {
+        bays.forEach((b, i) => { b.style.left = ((G.BX[i % 3] - G.HALF) * G.ux) + 'cqw'; });
+        pillars.forEach((p, i) => { p.style.left = (G.PX[i >> 1] * G.ux) + 'cqw'; p.style.top = G.PY[i & 1] + G.yu; });
+      }
+      const parkSpec = (i) => () => { const p = parkPath(G, i); return { path: p, from: 0, to: p.total }; };
+      const waitSpec = () => { const p = poly([[G.START, G.LANE], [G.WAITX, G.LANE]]); return { path: p, from: 0, to: p.total }; };
+      /* 휴대폰을 돌려 무대 모양이 바뀌면: 칸·기둥·세워 둔 차·달리는 차를 새 배치로 옮김 */
+      function relayout() {
+        const next = stage.clientHeight > stage.clientWidth ? GEO_TALL : GEO_WIDE;
+        if (next === G || !stage.clientWidth) return;
+        G = next;
+        layout();
+        tweens.forEach((tw) => { tw.s = tw.spec(); });
+        occ.forEach((o, i) => { if (o) { const s = parkSpec(i)(); place(o.car, s.path.pose(s.to)); } });
+        if (current && state === 'waiting') { const s = waitSpec(); place(current, s.path.pose(s.to)); }
+      }
+      layout();
       function retrigger(el, cls) { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
       function showCount() { countEl.textContent = '주차 ' + totalParked + '대'; }
 
@@ -193,10 +219,14 @@
         el.innerHTML = '<div class="pk-carin">' + carSVG(type) + '</div>';
         const car = { el };
         current = car; state = 'arriving';
-        const p = poly([[-18, LANE], [WAITX, LANE]]);
-        place(car, p.pose(0));
+        place(car, waitSpec().path.pose(0));
         carsEl.appendChild(el);
-        drive(car, p, 0, p.total, 900, easeOut, () => { state = 'waiting'; api.beep('pop'); ask(); });
+        api.beep('engine', { dur: 0.8 }); // 들어오는 동안 부릉
+        drive(car, waitSpec, 900, easeOut, () => {
+          state = 'waiting';
+          api.beep('brake'); // 끼익 멈춤
+          later(() => { if (state === 'waiting' && current === car) { ask(); api.beep('bubble'); } }, 260); // 말풍선 뿅
+        });
       }
       function tapBay(i) {
         if (state !== 'waiting') return;
@@ -205,13 +235,13 @@
           if (askT) { cancel(askT); askT = 0; }
           bubble.classList.remove('on');
           bays[i].classList.remove('pk-hint');
-          api.beep('kick');
-          const car = current, p = parkPath(i);
-          drive(car, p, 0, p.total, 1500, easeInOut, () => parked(i, car, p));
+          api.beep('vroom', { dur: 1.4 }); // 칸까지 달리는 1.5초 동안
+          const car = current;
+          drive(car, parkSpec(i), 1500, easeInOut, () => parked(i, car));
           return;
         }
         wrong++;
-        api.beep('tick');
+        api.beep('wrong'); // 부드러운 '아니에요'
         retrigger(bays[i], 'pk-no');
         bubble.innerHTML = occ[i]
           ? '여기는 벌써 찼어요!<br><b>' + (target + 1) + '번</b>을 찾아볼까요?'
@@ -220,35 +250,40 @@
         askT = later(() => { askT = 0; if (state === 'waiting') ask(); }, 2600);
         if (wrong >= 2) bays[target].classList.add('pk-hint');
       }
-      function parked(i, car, p) {
-        occ[i] = { car, p };
+      function parked(i, car) {
+        occ[i] = { car };
         current = null; state = 'parked';
         bays[i].classList.add('pk-full');
         retrigger(bays[i], 'pk-yay');
         totalParked++; showCount();
-        api.beep('coin');
-        api.award('🚗', '첫 주차');
-        if (totalParked >= 10) api.award('🏆', '자동차 10대 주차');
         if (occ.every(Boolean)) {
           state = 'full';
           banner.classList.add('on');
-          api.beep('win'); api.confetti();
-          api.award('🅿️', '만차 달성');
-          later(() => { banner.classList.remove('on'); state = 'leaving'; leaveNext(0); }, 2000);
+          api.beep('fanfare'); api.confetti(); // 만차! (약 1.2초) — 주차 성공 소리 대신 이것 하나만
+          earn('🚗', '첫 주차', 1350);
+          earn('🅿️', '만차 달성', 1350);
+          if (totalParked >= 10) earn('🏆', '자동차 10대 주차', 1350);
+          later(() => { banner.classList.remove('on'); state = 'leaving'; leaveNext(0); }, 2400);
         } else {
-          later(nextCar, 650);
+          api.beep('correct'); // 주차 성공
+          earn('🚗', '첫 주차', 400);
+          if (totalParked >= 10) earn('🏆', '자동차 10대 주차', 400);
+          later(nextCar, totalParked === 1 || totalParked === 10 ? 1000 : 650); // 스티커 소리가 끝난 뒤 다음 차
         }
       }
       const ORDER = [2, 5, 1, 4, 0, 3]; // 출구에 가까운 칸부터
       function leaveNext(k) {
         if (k >= ORDER.length) { later(newRound, 900); return; }
-        const i = ORDER[k], o = occ[i], bx = BX[i % 3];
+        const i = ORDER[k], o = occ[i];
         occ[i] = null;
         bays[i].classList.remove('pk-full', 'pk-yay');
         if (!o) { leaveNext(k + 1); return; }
-        drive(o.car, o.p, o.p.total, bx - TURN - WAITX - 1.5, 750, easeInOut, () => {
-          const out = poly([[bx - TURN - 1.5, LANE], [182, LANE]]);
-          drive(o.car, out, 0, out.total, 950, easeIn, () => o.car.el.remove());
+        const backSpec = () => { const p = parkPath(G, i); return { path: p, from: p.total, to: G.BX[i % 3] - G.TURN - G.WAITX - 1.5 }; };
+        const outSpec = () => { const p = poly([[G.BX[i % 3] - G.TURN - 1.5, G.LANE], [G.EXIT, G.LANE]]); return { path: p, from: 0, to: p.total }; };
+        api.beep('engine', { dur: 0.7 }); // 뒤로 빼는 동안. 나가는 소리는 다음 차와 겹치므로 마지막 차만
+        drive(o.car, backSpec, 750, easeInOut, () => {
+          if (!ORDER.slice(k + 1).some((j) => occ[j])) api.beep('vroom', { dur: 0.9 });
+          drive(o.car, outSpec, 950, easeIn, () => o.car.el.remove());
           leaveNext(k + 1);
         });
       }
@@ -264,22 +299,26 @@
       }
 
       stage.querySelector('.pk-honk-btn').addEventListener('click', () => {
-        api.beep('kick');
-        later(() => api.beep('kick'), 170);
+        const now = performance.now();
+        if (now - lastHonk > 480) { lastHonk = now; api.beep('honk'); } // 빵빵 (0.44초) — 연타해도 겹치지 않게
         carsEl.querySelectorAll('.pk-carin').forEach((c) => retrigger(c, 'pk-honk'));
         const h = document.createElement('div');
         h.className = 'pk-toot';
         h.textContent = '빵빵!';
-        h.style.left = (20 + Math.random() * 2) + 'cqw';
+        h.style.setProperty('--tx', Math.random().toFixed(2));
         stage.appendChild(h);
         later(() => h.remove(), 900);
       });
 
       showCount();
       newRound();
+      let ro = null;
+      if (window.ResizeObserver) { ro = new ResizeObserver(() => { if (!dead) relayout(); }); ro.observe(stage); }
 
       return function cleanup() {
         dead = true;
+        owed.splice(0).forEach((a) => api.award(a[0], a[1])); // 아직 못 준 스티커는 닫히는 순간에 줌
+        if (ro) ro.disconnect();
         if (raf) cancelAnimationFrame(raf);
         raf = 0; tweens.length = 0;
         timers.forEach((id) => clearTimeout(id));

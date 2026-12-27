@@ -28,6 +28,7 @@
   <h1>🏨 도하 호텔</h1>
   <div class="topbar-actions">
     <button id="btn-lobby" class="pill only-phone">🛎️ 로비</button>
+    <button id="btn-music" class="pill music-toggle" aria-pressed="true">🎵 노래</button>
     <button id="btn-night" class="pill" aria-label="낮과 밤 바꾸기">🌙 밤</button>
     <button id="btn-stickers" class="pill">⭐ 스티커 <b id="sticker-count">0</b></button>
   </div>
@@ -79,15 +80,18 @@
   <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-title">
     <div class="modal-head">
       <h2 id="modal-title"></h2>
-      <button id="modal-close" class="close" aria-label="닫기">✕</button>
+      <div class="modal-tools">
+        <button id="modal-music" class="close music-toggle" aria-pressed="true">🎵</button>
+        <button id="modal-close" class="close" aria-label="닫기">✕</button>
+      </div>
     </div>
     <div id="stage" class="stage"></div>
-    <p class="rotate-hint">📱 휴대폰을 옆으로 돌리면 더 크게 놀 수 있어요!</p>
   </div>
 </div>
 
 <div id="toasts" class="toasts" aria-live="polite"></div>
 
+<script src="js/music.js"></script>
 <script src="js/hotel.js"></script>
 <script src="js/rooms/claw.js"></script>
 <script src="js/rooms/cotton.js"></script>

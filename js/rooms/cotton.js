@@ -65,6 +65,14 @@
 
     const say = (t) => { sayEl.textContent = t; };
 
+    /* ---------- 소리: 한 번에 하나씩. 예약은 프레임 시계로 (닫히면 같이 멈춤) ---------- */
+    let sounds = [], quietAt = 0;      // quietAt: 지금 나는 긴 소리가 끝나는 때
+    function snd(kind, len, wait, opts) {
+      const at = Math.max(clock + (wait || 0), quietAt);
+      quietAt = at + len;
+      if (at <= clock) api.beep(kind, opts); else sounds.push({ t: at, kind, opts });
+    }
+
     /* ---------- 맛 고르기 ---------- */
     const nameEl = document.createElement('div');
     nameEl.className = 'ct-name';
@@ -75,7 +83,8 @@
       b.style.background = bgOf(f);
       b.addEventListener('click', () => {
         if (phase !== 'spin') again();
-        setFlavor(f); api.beep('pop');
+        setFlavor(f); api.beep('switch');
+        if (progress < 1) say(f.e + ' ' + f.name + ' 맛! 빙글빙글 돌려요!');
       });
       f.btn = b;
       flavorsEl.appendChild(b);
@@ -113,11 +122,12 @@
       const want = 3 + Math.floor(progress * 24);
       while (puffs.length < want) addPuff();
       fill.style.width = (progress / MAX * 100) + '%';
-      if (progress >= tickAt) { tickAt = progress + 0.14; api.beep('tick'); }
+      // 돌리는 동안 윙윙: 앞 소리가 끝난 뒤에만, 0.4초에 한 번
+      if (clock >= quietAt && clock >= tickAt) { tickAt = clock + 0.4; snd('spin', 0.26, 0, { dur: 0.26 }); }
       if (progress >= 1 && !readyTold) {
         readyTold = true; room.classList.add('is-ready');
         say('손을 떼면 완성! 더 돌리면 왕 솜사탕!');
-        api.beep('coin');
+        snd('correct', 0.25);
       }
       if (progress >= MAX) finish(true);
     }
@@ -136,9 +146,10 @@
       room.classList.remove('is-ready');
       room.classList.add('is-done');
       say(giant ? '우와, 엄청 큰 솜사탕이다!' : flavor.name + ' 솜사탕 완성! 냠냠 먹어 볼까?');
-      api.beep('win'); api.confetti();
-      api.award(flavor.e, flavor.sticker);
-      if (giant) api.award('☁️', '왕 솜사탕');
+      api.confetti();
+      let got = api.award(flavor.e, flavor.sticker);       // 새 스티커면 뼈대가 coin 소리를 낸다
+      if (giant) got = api.award('☁️', '왕 솜사탕') || got;
+      if (giant) snd('fanfare', 0.9, got ? 0.28 : 0); else snd('win', 0.55, got ? 0.28 : 0);
     }
 
     function eat() {
@@ -151,13 +162,13 @@
       yum.className = 'ct-yum'; yum.textContent = '냠!';
       yum.addEventListener('animationend', () => yum.remove());
       wand.appendChild(yum);
-      api.beep('pop');
+      snd('munch', 0.21);
       if (bites <= 0 || !puffs.length) {
         puffs.forEach((p) => p.el.remove()); puffs = [];
         phase = 'eaten';
         room.classList.add('is-eaten');
         say('다 먹었다! 달콤해~ 😋');
-        api.beep('coin');
+        snd('sparkle', 0.3, 0.05);
       } else {
         say(['냠냠! 맛있다!', '한 입 더!', '사르르 녹아요~'][3 - bites] || '냠냠!');
       }
@@ -167,6 +178,7 @@
       puffs.forEach((p) => p.el.remove()); puffs = [];
       wand.querySelectorAll('.ct-yum').forEach((y) => y.remove());
       progress = 0; tickAt = 0; readyTold = false; phase = 'spin';
+      sounds = []; quietAt = 0;
       drag = hb = hk = false;
       pos.x = pos.y = tgt.x = tgt.y = 0;
       room.classList.remove('is-done', 'is-eaten', 'is-ready');
@@ -192,6 +204,9 @@
     /* ---------- 매 프레임 ---------- */
     function step(dt) {
       clock += dt;
+      for (let i = sounds.length - 1; i >= 0; i--) {
+        if (sounds[i].t <= clock) { const o = sounds[i]; sounds.splice(i, 1); api.beep(o.kind, o.opts); }
+      }
       let active = false;
       if (phase === 'spin') {
         const holding = hb || hk;
@@ -263,7 +278,7 @@
     btnSpin.addEventListener('contextmenu', (e) => e.preventDefault());
     room.addEventListener('pointerdown', () => { ghost = false; }, true);
     btnEat.addEventListener('click', () => { if (ghost) { ghost = false; return; } eat(); });
-    btnAgain.addEventListener('click', () => { if (ghost) { ghost = false; return; } again(); api.beep('pop'); });
+    btnAgain.addEventListener('click', () => { if (ghost) { ghost = false; return; } again(); api.beep('bubble'); });
 
     const isSpace = (e) => e.key === ' ' || e.code === 'Space';
     const onKeyDown = (e) => {
@@ -295,6 +310,7 @@
       window.removeEventListener('keyup', onKeyUp);
       window.removeEventListener('blur', onBlur);
       FLAVORS.forEach((f) => { f.btn = null; });
+      sounds = [];
       puffs = [];
     };
   }

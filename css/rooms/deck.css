@@ -56,6 +56,21 @@
   .r-deck .dk-go { font-size: 12px; padding: 1cqw 1.8cqw; }
 }
 
+/* ---------- 휴대폰 세로 (무대 16:25): 위에 점수판과 경기장, 아래에 커다란 응원 버튼 ---------- */
+@container (orientation: portrait) {
+  .r-deck .r-deck-root { --dy: 13cqw; }
+  .r-deck .dk-glass { left: 5cqw; right: 5cqw; top: 20cqw; bottom: auto; height: 44cqw; border-radius: 2.6cqw; }
+  .r-deck .dk-frame { top: 20cqw; bottom: auto; height: 44cqw;
+    box-shadow: 0 0 0 1.5cqw var(--cream), 0 0 0 2.05cqw var(--ink), 0 0 0 170cqw rgba(176, 226, 255, .8), inset 0 0 3cqw rgba(255, 255, 255, .35); }
+  .r-deck .dk-score { top: 2.2cqw; font-size: 6.4cqw; gap: 2.2cqw; padding: 1cqw 4cqw; border-radius: 3cqw; }
+  .r-deck .dk-score b { border-radius: 1.6cqw; }
+  .r-deck .dk-banner { top: 36.5cqw; font-size: 11cqw; -webkit-text-stroke-width: 1.6cqw; }
+  .r-deck .dk-cheers { left: 4cqw; right: 4cqw; top: 71cqw; bottom: 31cqw; display: grid; grid-template-columns: 1fr 1fr; gap: 4.2cqw 3cqw; }
+  .r-deck .dk-cheers .h-btn { font-size: 6.2cqw; padding: 1cqw; border-radius: 6cqw; }
+  .r-deck .dk-go { left: 4cqw; right: 4cqw; top: auto; bottom: 4.5cqw; height: 21cqw; font-size: 6.2cqw; padding: 1cqw; border-radius: 6cqw; }
+  .r-deck .dk-long { display: inline; }
+}
+
 @keyframes deck-fan { from { transform: rotate(var(--r)) translateY(0) scale(1); } to { transform: rotate(var(--r)) translateY(-1.5cqw) scale(1.18); } }
 @keyframes deck-pop { from { scale: .3; opacity: 0; } to { scale: 1; opacity: 1; } }
 @keyframes deck-on { from { filter: brightness(1); } to { filter: brightness(1.25); } }

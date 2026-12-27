@@ -7,7 +7,8 @@
   var FW = 84, FH = 40;          // 경기장 크기
   var GH = 6.5;                  // 골문 절반 높이
   var PR = 1.7, BR = 0.9;        // 선수 · 공 반지름
-  var OX = 8, OY = 9;            // 무대 안에서 경기장 왼쪽 위
+  var OX = 8, OY = 9;            // 무대 안에서 경기장 왼쪽 위 (가로 배치)
+  var OY_PORT = 22;              // 휴대폰 세로 배치에서는 점수판 아래로 내려감 (deck.css 의 --dy 와 같은 13)
   var WIN = 5;                   // 이만큼 넣으면 승리, 그리고 새 경기
   var TAU = Math.PI * 2;
   var INK = '#3a2a4d';
@@ -95,7 +96,7 @@
       } else p.cd = 0.5;
       b.vx = ux * sp; b.vy = uy * sp; b.vz = sp * 0.12;
       b.free = 0.18;                           // 찬 공은 잠깐 발 사이를 쏙 빠져나가요 (엉킴 방지)
-      S.events.push({ type: 'kick', shot: shot, team: p.team });
+      S.events.push({ type: 'kick', shot: shot, team: p.team, gk: p.role === 'gk' });
     }
     function goal(team) {
       S.score[team]++; S.scorer = team; S.drought = 0;
@@ -226,7 +227,7 @@
       if (S.phase !== 'play') {
         S.phaseT -= h;
         if (S.phaseT <= 0) {
-          if (S.phase === 'kickoff') S.phase = 'play';
+          if (S.phase === 'kickoff') { S.phase = 'play'; S.events.push({ type: 'start' }); }
           else { if (S.phase === 'win') S.score = [0, 0]; kickoff(); }
         }
       }
@@ -248,9 +249,9 @@
   /* ================= 그리기 ================= */
   function circle(ctx, x, y, r) { ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); }
 
-  function drawPitch(ctx) {
-    ctx.fillStyle = '#43a858'; ctx.fillRect(0, 0, 100, 62.5);
-    ctx.save(); ctx.translate(OX, OY);
+  function drawPitch(ctx, H, oy) {
+    ctx.fillStyle = '#43a858'; ctx.fillRect(0, 0, 100, H);
+    ctx.save(); ctx.translate(OX, oy);
     for (var i = 0; i < 8; i++) {
       ctx.fillStyle = i % 2 ? '#58c26a' : '#64cd75';
       ctx.fillRect(i * FW / 8, 0, FW / 8 + 0.06, FH);
@@ -347,7 +348,7 @@
     root.className = 'r-deck-root';
     var fans = '';
     FANS.forEach(function (f, i) {
-      fans += '<div class="dk-fan" style="left:' + f[0] + 'cqw;top:' + f[1] + 'cqw;--r:' + f[2] + 'deg;--i:' + i +
+      fans += '<div class="dk-fan" style="left:' + f[0] + 'cqw;top:calc(' + f[1] + 'cqw + var(--dy, 0cqw));--r:' + f[2] + 'deg;--i:' + i +
         ';--c:' + f[3] + ';--h:' + f[4] + '"><i class="dk-hand l"></i><i class="dk-hand r"></i><i class="dk-sh"></i><i class="dk-hd"></i></div>';
     });
     root.innerHTML =
@@ -374,13 +375,14 @@
     var alive = true, raf = 0, last = 0, time = 0;
     var parts = [], goalsSeen = 0, shown = [-1, -1], boostOn = [false, false];
     var bannerT = 0, cheerT = 0, waveT = 0, hopT = 0, kickQuiet = 0;
+    var oy = OY;                              // 지금 배치에서 경기장 위쪽 (매 프레임 무대 모양을 보고 정함)
 
     function spawn(chars, n, opt) {
       opt = opt || {};
       for (var i = 0; i < n; i++) {
         parts.push({
           x: opt.x != null ? opt.x + (Math.random() - 0.5) * 6 : 8 + Math.random() * 84,
-          y: opt.y != null ? opt.y : 52 + Math.random() * 6,
+          y: opt.y != null ? opt.y : oy + FH + 3 + Math.random() * 6,
           vx: (Math.random() - 0.5) * 5, vy: -(9 + Math.random() * 9),
           life: -(opt.stagger ? i * opt.stagger : Math.random() * 0.35),
           max: 1.5 + Math.random() * 0.8, ch: chars[i % chars.length], size: 3.4 + Math.random() * 2,
@@ -395,23 +397,52 @@
       bannerEl.classList.add('show');
       bannerT = sec;
     }
-    function cheered() { api.award('📣', '첫 응원'); }
 
-    btn[0].addEventListener('click', function () { sim.boost(0, 4); spawn(['❤️', '📣', '🔴', '👏'], 9); api.beep('pop'); cheered(); });
-    btn[1].addEventListener('click', function () { sim.boost(1, 4); spawn(['💙', '📣', '🔵', '👏'], 9); api.beep('pop'); cheered(); });
-    q('.dk-b2').addEventListener('click', function () { hopT = 1.2; spawn(['🎺', '🎵', '🎶'], 8); api.beep('coin'); cheered(); });
+    /* ---------- 효과음: 한 순간에 하나씩. 긴 소리는 겹치지 않게 줄을 세움 (타이머 없이 프레임 시계로) ---------- */
+    var longUntil = 0, lastShort = -1, queue = [];
+    function sfx(kind, len, opt) {             // len: 소리 길이(초). 0.15초보다 길면 '긴 소리'
+      if (!alive) return false;
+      if (len > 0.15) { if (time < longUntil) return false; longUntil = time + len; }
+      else { if (time - lastShort < 0.12) return false; lastShort = time; }
+      api.beep(kind, opt);
+      return true;
+    }
+    function later(delay, kind, len, opt) { queue.push({ at: time + delay, kind: kind, len: len, opt: opt }); }
+    function runQueue() {
+      for (var i = 0; i < queue.length; i++) {
+        var s = queue[i];
+        if (s.at > time) continue;
+        if (s.len > 0.15 && time < longUntil) { s.at = longUntil; continue; }
+        queue.splice(i--, 1);
+        sfx(s.kind, s.len, s.opt);
+      }
+    }
+    function give(emoji, label) {              // 새 스티커면 뼈대가 '코인' 소리를 내니까 그동안은 조용히
+      if (!api.award(emoji, label)) return false;
+      longUntil = Math.max(longUntil, time + 0.3);
+      return true;
+    }
+    /* 응원 버튼: 스티커를 새로 받는 순간이면 그 소리만, 아니면 버튼 소리 (연타해도 긴 소리는 겹치지 않음) */
+    function cheered(kind, len, opt) { if (!give('📣', '첫 응원')) return sfx(kind, len, opt); return false; }
+
+    btn[0].addEventListener('click', function () { sim.boost(0, 4); spawn(['❤️', '📣', '🔴', '👏'], 9); cheered('cheer', 0.7, { dur: 0.7 }); });
+    btn[1].addEventListener('click', function () { sim.boost(1, 4); spawn(['💙', '📣', '🔵', '👏'], 9); cheered('cheer', 0.7, { dur: 0.7 }); });
+    q('.dk-b2').addEventListener('click', function () {      // 뿌- 뿌-! 두 번
+      hopT = 1.2; spawn(['🎺', '🎵', '🎶'], 8);
+      if (cheered('horn', 0.28, { dur: 0.28 })) later(0.34, 'horn', 0.4, { dur: 0.4 });
+    });
     q('.dk-b3').addEventListener('click', function () {
       waveT = 2.2; root.classList.add('wave');
       spawn(['🌊', '🙌'], 12, { stagger: 0.09 });
       for (var i = 0; i < 12; i++) { var p = parts[parts.length - 12 + i]; if (p) { p.x = 8 + i * 7.6; p.vx = 5; } }
-      api.beep('tick'); cheered();
+      cheered('whoosh', 1.3, { dur: 1.3 });                    // 파도가 한 바퀴 도는 동안
     });
     q('.dk-go').addEventListener('click', function () { api.go('soccer'); });
     cv.addEventListener('pointerdown', function (e) {          // 유리 바닥을 콕 누르면 박수
       if (!alive) return;
       var r = cv.getBoundingClientRect(), w = r.width || 1;
       spawn(['👏'], 1, { x: (e.clientX - r.left) / w * 100, y: (e.clientY - r.top) / w * 100 });
-      api.beep('tick');
+      sfx('place', 0.08);                                      // 짝! (0.12초에 한 번까지만)
     });
 
     function frame(now) {
@@ -421,21 +452,27 @@
       var i, p;
 
       sim.step(dt);
+      runQueue();
       var ev = sim.takeEvents();
       if (kickQuiet > 0) kickQuiet -= dt;
       for (i = 0; i < ev.length; i++) {
         var e = ev[i];
-        if (e.type === 'kick') {
-          if (e.shot && kickQuiet <= 0) { api.beep('kick'); kickQuiet = 0.4; }
+        if (e.type === 'kick') {                                 // 공 차는 소리는 0.4초에 한 번까지만
+          if (kickQuiet <= 0 && (e.shot || e.gk)) { if (sfx(e.gk ? 'save' : 'kick', 0.13)) kickQuiet = 0.4; }
+          else if (kickQuiet <= 0 && time >= longUntil && sfx('move', 0.09)) kickQuiet = 0.5;   // 패스·드리블은 작게 톡 (긴 소리 중에는 쉼)
+        } else if (e.type === 'start') {
+          later(0, 'whistle', 0.6);                              // 경기 시작 휘슬
         } else {
           goalsSeen++;
           if (e.type === 'win') banner('🏆 ' + NAME[e.team] + '팀 승리!', 't' + e.team, 4);
           else banner(NAME[e.team] + '팀 골!', 't' + e.team, 2);
           cheerT = e.type === 'win' ? 4 : 2; root.classList.add('cheer');
           spawn(['🎉', '⚽', e.team ? '💙' : '❤️'], 10);
-          api.confetti(); api.beep('win');
-          api.award('🥅', '골 장면 직관');
-          if (goalsSeen >= 3) api.award('👀', '3골 직관');
+          api.confetti();
+          var got = give('🥅', '골 장면 직관');
+          if (goalsSeen >= 3) got = give('👀', '3골 직관') || got;
+          if (!got) { if (e.type === 'win') later(0, 'fanfare', 0.9); else later(0, 'win', 0.55); }   // 스티커 소리와 겹치지 않게
+          later(0.5, 'cheer', 1.3, { dur: 1.3 });                // 관중 환호
         }
       }
       if (shown[0] !== S.score[0]) { shown[0] = S.score[0]; n0.textContent = shown[0]; }
@@ -462,9 +499,10 @@
       if (!pw || !ph) return;
       if (cv.width !== pw || cv.height !== ph) { cv.width = pw; cv.height = ph; }
       var k = pw / 100;
+      oy = ph > pw ? OY_PORT : OY;
       ctx.setTransform(k, 0, 0, k, 0, 0);
-      drawPitch(ctx);
-      ctx.save(); ctx.translate(OX, OY);
+      drawPitch(ctx, ph / k, oy);
+      ctx.save(); ctx.translate(OX, oy);
       for (i = 0; i < S.players.length; i++) drawPlayer(ctx, S.players[i], S, time, hopT);
       drawBall(ctx, S.ball);
       ctx.restore();
@@ -484,7 +522,7 @@
     return function cleanup() {
       alive = false;
       cancelAnimationFrame(raf);
-      parts.length = 0;
+      parts.length = 0; queue.length = 0;
     };
   }
 

@@ -119,3 +119,33 @@ body.night .r-apartment-facade .apf-win { background: linear-gradient(#fff0a8, #
   .r-apartment .ap-sw button { position: relative; }
   .r-apartment .ap-sw button::after { content: ''; position: absolute; inset: -7px -2px; }
 }
+
+/* ---------- 휴대폰 세로 (무대 16:25): 위는 방, 아래는 큰 단추·가구 상자·색 단추 ---------- */
+@container (orientation: portrait) {
+  .r-apartment .ap-room { width: 100cqw; height: 66cqw; }
+  .r-apartment .ap-ceil::before { height: 3.4cqw; }
+  .r-apartment .ap-empty { font-size: 5.2cqw; }
+  .r-apartment .ap-item { font-size: calc(9.6cqw * var(--s, 1)); }
+  .r-apartment .ap-tools { gap: 1.6cqw; padding: 1.2cqw; border-width: .8cqw; }
+  .r-apartment .ap-tools button { width: max(44px, 12.6cqw); height: max(44px, 12.6cqw); font-size: 6cqw; border-width: .7cqw; }
+
+  .r-apartment .ap-side { left: 0; right: 0; top: 66cqw; width: 100cqw; height: 52cqw; grid-template-rows: 17cqw 1fr; gap: 2cqw; padding: 2cqw; border-left: 0; border-top: max(3px, .8cqw) solid var(--ink); }
+  .r-apartment .ap-bigs { gap: 2cqw; }
+  .r-apartment .ap-tray { grid-template-columns: repeat(5, 1fr); grid-template-rows: repeat(2, 1fr); gap: 1.8cqw 1.6cqw; }
+  .r-apartment .ap-big, .r-apartment .ap-pick { gap: 0; border-width: .7cqw; border-radius: 3.4cqw; box-shadow: 0 .9cqw 0 var(--ink); }
+  .r-apartment .ap-big { grid-auto-flow: column; align-items: center; gap: 2cqw; }
+  .r-apartment .ap-big b { font-size: 9cqw; }
+  .r-apartment .ap-big small { font-size: 5.6cqw; }
+  .r-apartment .ap-pick b { font-size: 6.6cqw; line-height: 1.05; }
+  .r-apartment .ap-pick small { font-size: max(15px, 4.2cqw); line-height: 1.1; }
+  .r-apartment .ap-big:active, .r-apartment .ap-pick:active { transform: translateY(.9cqw); }
+
+  .r-apartment .ap-strip { top: 118cqw; bottom: 0; width: 100cqw; height: auto; display: grid; grid-template-columns: auto 1fr 23cqw; grid-template-rows: 1fr 1fr; align-items: center; gap: 1.4cqw 2cqw; padding: 1.6cqw 2cqw 3cqw; font-size: max(15px, 4.6cqw); border-top-width: max(3px, .8cqw); }
+  .r-apartment .ap-strip > span { display: block; }
+  .r-apartment .ap-sw { gap: 1.8cqw; margin-right: 0; }
+  .r-apartment .ap-sw button { width: 13.2cqw; height: 13.2cqw; border-width: .8cqw; }
+  .r-apartment .ap-sw button::after { content: none; }
+  .r-apartment .ap-sw button.on { box-shadow: 0 0 0 1cqw var(--coral); scale: 1.04; }
+  .r-apartment .ap-reset { grid-column: 3; grid-row: 1 / span 2; align-self: stretch; margin: 1cqw 0 2cqw; padding: 1cqw; font-size: max(15px, 4.6cqw); line-height: 1.25; white-space: normal; word-break: keep-all; border-width: .7cqw; border-radius: 4cqw; box-shadow: 0 .9cqw 0 var(--ink); }
+  .r-apartment .ap-reset:active { transform: translateY(.9cqw); }
+}

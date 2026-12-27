@@ -61,12 +61,23 @@
       };
       const kick = (el, cls) => { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); };
 
+      // 짧은 효과음: 아주 빠르게 연달아 눌러도 120ms 에 한 번만
+      let lastSfx = 0;
+      const sfx = (kind, opts) => {
+        const now = Date.now();
+        if (now - lastSfx < 120) return;
+        lastSfx = now;
+        api.beep(kind, opts);
+      };
+
       let base = null;
       const tops = new Set();
       const tried = new Set();   // 이번에 만들어 본 마실 것들
       let serving = false;
       let lastAnimal = -1;
       let serveTimers = [];
+      let lastPour = 0;
+      const TOP_SFX = { cream: ['whoosh', { dur: 0.3 }], mallow: ['place'], syrup: ['slip', { dur: 0.7 }], cherry: ['hop'], sprk: ['sparkle'] };
 
       /* ----- 화면 만들기 ----- */
       const root = h('div', 'wrap');
@@ -131,7 +142,7 @@
       clearBtn.type = 'button';
       const doneBtn = h('button', 'h-btn', '완성!');
       doneBtn.type = 'button';
-      clearBtn.addEventListener('click', () => { if (!serving) { api.beep('tick'); emptyCup(); } });
+      clearBtn.addEventListener('click', () => { if (!serving) { sfx(base ? 'slip' : 'switch'); emptyCup(); } });
       doneBtn.addEventListener('click', () => (serving ? next() : serve()));
       bar.append(clearBtn, doneBtn);
 
@@ -161,7 +172,8 @@
         cup.classList.remove('full', 'pouring');
         void cup.offsetWidth;                 // 다시 따르는 모습
         cup.classList.add('full', 'pouring');
-        api.beep('pop');
+        // 쪼르르 1초 (따르는 중에 또 누르면 짧은 소리만)
+        if (Date.now() - lastPour > 1000) { lastPour = Date.now(); api.beep('pour', { dur: 1 }); } else sfx('switch');
         banner.textContent = b.n + ' 쪼르르~ 토핑도 올려 볼까요?';
         syncButtons();
       }
@@ -170,14 +182,14 @@
         if (serving) return;
         if (!base) {
           api.toast('먼저 마실 것을 골라요! 🥛');
-          api.beep('tick');
+          sfx('wrong');
           kick(baseCol, 'nudge');
           return;
         }
         const on = !tops.has(t.id);
         if (on) tops.add(t.id); else tops.delete(t.id);
         cup.classList.toggle('has-' + t.id, on);
-        api.beep(on ? 'pop' : 'tick');
+        if (on) sfx(TOP_SFX[t.id][0], TOP_SFX[t.id][1]); else sfx('remove');
         syncButtons();
       }
 
@@ -195,7 +207,7 @@
       function serve() {
         if (!base) {
           api.toast('먼저 마실 것을 골라요! 🥛');
-          api.beep('tick');
+          sfx('wrong');
           kick(baseCol, 'nudge');
           return;
         }
@@ -207,20 +219,22 @@
         doneBtn.textContent = '하나 더!';
         doneBtn.classList.add('again');
         bub.textContent = '우와, 내 거예요? 꿀꺽꿀꺽…';
-        api.beep('win');
 
+        // 소리 순서: 완성(새 스티커면 뼈대의 coin 이 대신) → 꿀꺽꿀꺽 → 손님 반응
         tried.add(base.id);
-        api.award('☕', '카페 첫 음료');
-        if (n === TOPS.length) api.award('🍒', '토핑 몽땅 음료');
-        if (tried.size === BASES.length) api.award('🥤', '음료 네 가지 다 만들기');
+        let fresh = api.award('☕', '카페 첫 음료');
+        if (n === TOPS.length) fresh = api.award('🍒', '토핑 몽땅 음료') || fresh;
+        if (tried.size === BASES.length) fresh = api.award('🥤', '음료 네 가지 다 만들기') || fresh;
+        if (!fresh) api.beep('correct');
 
-        serveTimers.push(later(() => { cup.classList.add('sip'); cust.classList.add('yum'); }, 500));
+        serveTimers.push(later(() => { cup.classList.add('sip'); cust.classList.add('yum'); api.beep('slurp', { dur: 1.5 }); }, 500));
         serveTimers.push(later(() => {
           bub.textContent = n === 0 ? '깔끔해서 좋아요! 😊'
             : n <= 2 ? '음~ 정말 맛있어요! 😋'
               : n < TOPS.length ? '우와, 엄청 달콤해요! 🤩'
                 : '세상에서 제일 멋진 음료예요! 👑';
           api.confetti();
+          api.beep(n === TOPS.length ? 'fanfare' : 'win');
         }, 2300));
       }
 
@@ -231,7 +245,7 @@
         root.classList.remove('serving');
         doneBtn.textContent = '완성!';
         doneBtn.classList.remove('again');
-        api.beep('pop');
+        api.beep('bell', { dur: 0.45 });           // 딸랑, 다음 손님
         emptyCup();
         newCustomer();
       }

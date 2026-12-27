@@ -82,6 +82,15 @@
         return id;
       };
 
+
+      /* 스티커는 그 순간의 효과음이 끝난 뒤에 준다 (뼈대의 스티커 소리와 겹치지 않게). 닫히면 바로 줌 */
+      const owed = [];
+      function earn(emoji, label, ms) {
+        const a = [emoji, label];
+        owed.push(a);
+        later(() => { owed.splice(owed.indexOf(a), 1); api.award(emoji, label); }, ms);
+      }
+
       const st = load();
       let sel = null, drag = null, busy = false, resetArmed = 0;
 
@@ -152,16 +161,21 @@
           b.type = 'button'; b.dataset.i = i; b.style.background = c;
           b.setAttribute('aria-label', (wall ? '벽지 ' : '바닥 ') + (i + 1));
           b.addEventListener('click', () => {
+            const same = (wall ? st.wall : st.floor) === i;
             if (wall) st.wall = i; else st.floor = i;
-            api.beep('tick'); paint(); save();
+            api.beep(same ? 'tick' : 'whoosh'); paint(); save(); // 새 벽지·바닥을 쓱 바름
           });
           box.appendChild(b);
         });
       });
       lightBtn.addEventListener('click', () => {
         st.night = !st.night;
-        api.beep('tick'); paint(); save();
-        if (st.night) { api.toast('🌙 밤이 됐어요. 불이 반짝!'); api.award('💡', '밤에 불 켜기'); }
+        api.beep('switch'); paint(); save(); // 딸깍
+        if (st.night) {
+          api.toast('🌙 밤이 됐어요. 불이 반짝!');
+          later(() => api.beep('sparkle'), 260); // 조명이 켜지는 순간
+          earn('💡', '밤에 불 켜기', 800);
+        }
       });
 
       /* ---------- 가구 ---------- */
@@ -210,7 +224,7 @@
           if (!drag || drag.it !== it || drag.id !== e.pointerId || !drag.r.width) return;
           it.x = clamp((e.clientX - drag.dx - drag.r.left) / drag.r.width * 100, 5, 95);
           it.y = clamp((e.clientY - drag.dy - drag.r.top) / drag.r.height * 100, 10, 95);
-          drag.moved = true;
+          if (!drag.moved) { drag.moved = true; api.beep('grab'); } // 집어 올림 (끌기 한 번에 한 번만)
           sync(it); placeTools();
         });
         const end = (e) => {
@@ -218,7 +232,9 @@
           const moved = drag.moved;
           drag = null;
           el.classList.remove('drag');
-          if (moved) save();
+          if (dead) return;
+          if (moved) { api.beep('place'); save(); } // 내려놓음
+          else api.beep('tick'); // 그냥 고르기
         };
         el.addEventListener('pointerup', end);
         el.addEventListener('pointercancel', end);
@@ -232,7 +248,7 @@
         mount(it, true);
         emptyHint.hidden = true;
         save();
-        if (st.items.length >= 5) api.award('🏡', '집들이 (가구 5개)');
+        if (st.items.length >= 5) earn('🏡', '집들이 (가구 5개)', 350);
         return it;
       }
 
@@ -245,10 +261,10 @@
         b.addEventListener('click', () => {
           const onWall = c.k === 'frame';
           const it = addItem(c.k, 22 + Math.random() * 56, onWall ? 14 + Math.random() * 8 : 68 + Math.random() * 18);
-          if (!it) { api.beep('tick'); api.toast('방이 꽉 찼어요! 하나를 치우고 놓아 볼까요?'); return; }
-          api.beep('pop');
+          if (!it) { api.beep('wrong'); api.toast('방이 꽉 찼어요! 하나를 치우고 놓아 볼까요?'); return; }
+          api.beep('place'); // 가구를 톡 내려놓음
           select(it);
-          api.award('🪑', '첫 가구 놓기');
+          earn('🪑', '첫 가구 놓기', 350);
         });
         tray.appendChild(b);
       });
@@ -264,11 +280,12 @@
           st.items.splice(st.items.indexOf(it), 1);
           it.el.remove();
           emptyHint.hidden = st.items.length > 0;
-          api.beep('tick');
+          api.beep('remove');
         } else {
+          const was = sel.s;
           sel.s = clamp(Math.round((sel.s + (act === 'grow' ? 0.2 : -0.2)) * 10) / 10, 0.5, 2.6);
           sync(sel); placeTools();
-          api.beep('pop');
+          api.beep(sel.s === was ? 'tick' : act === 'grow' ? 'hop' : 'slip', sel.s === was ? null : { dur: 0.12 }); // 커지면 올라가는 소리, 작아지면 내려가는 소리
         }
         save();
       });
@@ -282,7 +299,7 @@
       }
       resetBtn.addEventListener('click', () => {
         if (!resetArmed) {
-          if (!st.items.length && !st.wall && !st.floor && !st.night) { api.toast('벌써 새 집이에요!'); return; }
+          if (!st.items.length && !st.wall && !st.floor && !st.night) { api.beep('tick'); api.toast('벌써 새 집이에요!'); return; }
           resetBtn.textContent = '한 번 더 꾹!';
           resetBtn.classList.add('armed');
           api.beep('tick');
@@ -294,14 +311,16 @@
         st.items.forEach((it) => it.el.remove());
         st.items = []; st.wall = 0; st.floor = 0; st.night = false;
         paint(); save();
-        api.beep('pop'); api.toast('✨ 반짝반짝 새 집이 됐어요!');
+        api.beep('whoosh'); // 싹 치우고
+        later(() => api.beep('sparkle'), 320); // 반짝
+        api.toast('✨ 반짝반짝 새 집이 됐어요!');
       });
 
       /* ---------- 룸서비스 ---------- */
       bellBtn.addEventListener('click', () => {
         if (busy) return;
         busy = true; bellBtn.disabled = true;
-        api.beep('coin');
+        api.beep('bell'); // 딩~ (0.6초)
         const t = TREATS[Math.floor(Math.random() * TREATS.length)];
         const hop = document.createElement('div');
         hop.className = 'ap-hop';
@@ -309,14 +328,16 @@
         hop.querySelector('.ap-hop-tray span').appendChild(glyph(t.k));
         room.appendChild(hop);
         later(() => hop.classList.add('in'), 40);
+        [760, 1000, 1240].forEach((ms) => later(() => api.beep('move'), ms)); // 종소리가 끝난 뒤 들어오는 발소리
         later(() => {
           hop.classList.add('gave');
-          api.beep('win');
+          api.beep('correct'); // 배달 완료
           api.toast('🛎️ 룸서비스 왔어요! ' + t.n + ' 배달이요~');
           addItem(t.k, 30 + Math.random() * 6, 80 + Math.random() * 6);
-          api.award('🛎️', '룸서비스 부르기');
+          earn('🛎️', '룸서비스 부르기', 800);
         }, 1500);
         later(() => hop.classList.remove('in'), 2700);
+        [2850, 3100, 3350, 3600].forEach((ms) => later(() => api.beep('move'), ms)); // 돌아가는 발소리
         later(() => { hop.remove(); busy = false; bellBtn.disabled = false; }, 4000);
       });
 
@@ -326,6 +347,7 @@
 
       return function cleanup() {
         dead = true;
+        owed.splice(0).forEach((a) => api.award(a[0], a[1])); // 아직 못 준 스티커는 닫히는 순간에 줌
         timers.forEach((id) => clearTimeout(id));
         timers.clear();
         drag = null; sel = null;

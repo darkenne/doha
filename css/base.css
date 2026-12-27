@@ -48,7 +48,7 @@ body.night .hint, body.night .credit { color: #fff; }
 /* 상단 */
 .topbar { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center; padding: 14px 18px; max-width: 920px; margin: 0 auto; }
 .topbar h1 { margin: 0; font-size: clamp(26px, 5vw, 40px); font-weight: 400; color: #fff; text-shadow: 0 3px 0 var(--coral), 0 6px 0 rgba(58, 42, 77, .25); letter-spacing: 1px; }
-.topbar-actions { display: flex; gap: 8px; }
+.topbar-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
 .pill { border: 3px solid var(--ink); background: #fff; border-radius: 999px; padding: 8px 14px; font-size: 17px; box-shadow: 0 4px 0 var(--ink); transition: transform .1s, box-shadow .1s; }
 .pill:active { transform: translateY(4px); box-shadow: 0 0 0 var(--ink); }
 .pill b { font-weight: 400; background: var(--sun); border-radius: 999px; padding: 0 8px; margin-left: 2px; }
@@ -92,8 +92,11 @@ body.night .building { background: #d9b99a; }
 .modal-card { width: min(96vw, 980px, calc((100vh - 90px) * 1.6)); background: #fff; border: 5px solid var(--ink); border-radius: 26px; box-shadow: 0 10px 0 var(--ink); overflow: hidden; animation: pop .25s cubic-bezier(.3, 1.5, .5, 1); }
 @keyframes pop { from { scale: .8; opacity: 0; } }
 .modal-head { display: flex; justify-content: space-between; align-items: center; padding: 8px 10px 8px 18px; background: var(--sun); border-bottom: 5px solid var(--ink); }
-.modal-head h2 { margin: 0; font-size: clamp(20px, 3.5vw, 28px); font-weight: 400; }
+.modal-head h2 { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin: 0; font-size: clamp(20px, 3.5vw, 28px); font-weight: 400; }
 .close { width: 44px; height: 44px; border-radius: 50%; border: 4px solid var(--ink); background: var(--coral); color: #fff; font-size: 20px; box-shadow: 0 3px 0 var(--ink); }
+.modal-tools { display: flex; gap: 8px; flex: none; }
+.close.music-toggle { background: var(--mint); color: var(--ink); font-size: 20px; padding: 0; }
+.music-toggle.off { background: #ddd; }
 .close:active { transform: translateY(3px); box-shadow: none; }
 /* 무대: 방 안 화면. 16:10 고정, container 단위(cqw/cqh) 사용 가능 */
 .stage { position: relative; width: 100%; aspect-ratio: 16 / 10; container-type: size; overflow: hidden; background: var(--cream); touch-action: none; user-select: none; -webkit-user-select: none; }
@@ -127,10 +130,30 @@ body.night .building { background: #d9b99a; }
 .guide li b { font-weight: 400; display: inline-block; width: 3.2em; color: var(--coral); }
 
 /* 휴대폰 전용: 로비 버튼, 가로로 돌리기 안내 */
-.only-phone, .rotate-hint { display: none; }
-.rotate-hint { margin: 0; padding: 8px 10px; text-align: center; font-size: 15px; background: var(--cream); border-top: 4px solid var(--ink); }
-@media (max-width: 560px) and (orientation: portrait) { .rotate-hint { display: block; } }
+.only-phone { display: none; }
+/* 휴대폰 세로: 무대가 16:25 로 길어진다. 위쪽 40%가 예전 16:10 크기, 나머지는 큰 버튼 자리.
+   방에서는 @container (orientation: portrait) { ... } 로 세로 배치를 만든다. */
+@media (max-width: 560px) and (orientation: portrait) {
+  .modal-card { width: min(96vw, calc((100dvh - 84px) * 0.64)); }
+  .stage { aspect-ratio: 16 / 25; }
+}
+@container (orientation: portrait) {
+  .guide { grid-template-columns: 1fr; grid-template-rows: auto 1fr; padding: 4cqw 5cqw; gap: 1cqh; }
+  .guide-bell { font-size: 7.5cqh; line-height: 1.1; }
+  .guide-bell small { font-size: 4.6cqw; }
+  .guide ul { gap: 1cqh; align-content: start; }
+  .guide li button { font-size: 5cqw; padding: .8cqh 4cqw; border-radius: 4cqw; }
+  .book { padding: 5cqw; }
+  .book-grid { grid-template-columns: repeat(3, 1fr); gap: 3cqw; }
+  .sticker { font-size: 3.8cqw; border-radius: 4cqw; padding: 2.4cqw 1cqw; }
+  .sticker i { font-size: 13cqw; }
+  .book-empty { font-size: 6cqw; }
+}
 @media (max-width: 560px) {
+  /* 알림은 위쪽에: 아래에 있는 방 버튼을 가리지 않게 */
+  .toasts { bottom: auto; top: 8px; }
+  .toasts .toast:nth-last-child(n+3) { display: none; }
+  .modal-head h2 { font-size: 19px; }
   .only-phone { display: inline-block; }
   .pill { padding: 6px 10px; font-size: 15px; }
   .site { padding-left: 0; }

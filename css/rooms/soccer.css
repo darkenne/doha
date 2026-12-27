@@ -75,6 +75,31 @@
 .r-soccer .sc-hint.nudge { animation: soccer-nudge .5s; }
 @container (max-width: 520px) { .r-soccer .sc-long { display: none; } .r-soccer .sc-go { padding: 1.1cqw 2cqw; } }
 
+/* ---------- 휴대폰 세로 (무대 16:25): 골대·공을 1.5배로 키우고, 큰 버튼은 맨 아래 ---------- */
+@container (orientation: portrait) {
+  .r-soccer .sc-stands { height: 38cqw; padding-top: 15.5cqw; border-bottom-width: .7cqw; }
+  .r-soccer .sc-row { font-size: 7cqw; }
+  .r-soccer .sc-row + .sc-row { padding: 0 4cqw; }
+  .r-soccer .sc-boards { top: 38cqw; height: 6.5cqw; border-bottom-width: .7cqw; }
+  .r-soccer .sc-field { top: 44.5cqw; background: repeating-linear-gradient(#58c26a 0 9.5cqw, #4db761 9.5cqw 19cqw); }
+  .r-soccer .sc-lines polygon, .r-soccer .sc-lines line { stroke-width: 1; }
+  .r-soccer .sc-goal { left: 11cqw; top: 31cqw; width: 78cqw; height: 36cqw; border-width: 2.2cqw; border-bottom: 0; border-radius: 2cqw 2cqw 0 0; box-shadow: 0 0 0 .7cqw var(--ink), inset 0 0 0 .7cqw var(--ink);
+    background: repeating-linear-gradient(0deg, rgba(255, 255, 255, .75) 0 .35cqw, transparent .35cqw 3.9cqw), repeating-linear-gradient(90deg, rgba(255, 255, 255, .75) 0 .35cqw, transparent .35cqw 3.9cqw), rgba(58, 42, 77, .3); }
+  .r-soccer .sc-kin { scale: 1.5; }
+  .r-soccer .sc-shadow { width: 10.5cqw; height: 3cqw; margin: -1.5cqw 0 0 -5.25cqw; }
+  .r-soccer .sc-ball { width: 10.5cqw; height: 10.5cqw; margin: -5.25cqw 0 0 -5.25cqw; font-size: 9.4cqw; line-height: 10.5cqw; }
+  .r-soccer .sc-aim .a-out { stroke-width: 2.5; }
+  .r-soccer .sc-aim .a-in { stroke-width: 1.2; stroke-dasharray: 3.3 2.7; }
+  .r-soccer .sc-aim .a-ring { stroke-width: 1.2; }
+  .r-soccer .sc-banner { top: 72cqw; font-size: 17cqw; -webkit-text-stroke-width: 2cqw; }
+  .r-soccer .sc-banner.sm { top: 75cqw; font-size: 7.6cqw; -webkit-text-stroke-width: 1.4cqw; }
+  .r-soccer .sc-hud { left: 2.5cqw; right: 2.5cqw; top: 2.5cqw; gap: 2cqw; justify-content: center; }
+  .r-soccer .sc-hud span { font-size: 5.4cqw; padding: 1cqw 3.6cqw; border-width: .7cqw; }
+  .r-soccer .sc-hint { left: 50%; translate: -50% 0; bottom: 24.5cqw; font-size: 4.6cqw; padding: 1.4cqw 3.4cqw; border-radius: 3.5cqw; border-width: .7cqw; text-align: center; white-space: nowrap; }
+  .r-soccer .sc-go { left: 9cqw; right: 9cqw; top: auto; bottom: 4cqw; font-size: 6cqw; padding: 3.8cqw 2cqw; }
+  .r-soccer .sc-long { display: inline; }
+}
+
 @keyframes soccer-sway { from { translate: 0 0; } to { translate: 0 -.5cqw; } }
 @keyframes soccer-jump { from { translate: 0 0; } to { translate: 0 -2.2cqw; } }
 @keyframes soccer-net { 0% { scale: 1 1; } 30% { scale: 1.02 1.05; } 60% { scale: .99 .98; } 100% { scale: 1 1; } }

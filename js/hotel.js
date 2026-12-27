@@ -6,7 +6,8 @@
  *     facade(el) {},           // 건물 단면에 보이는 작은 미리보기를 el 안에 그림 (선택)
  *     open(stage, api) {},     // 방에 들어갔을 때 stage 안에 화면을 만듦. 정리 함수를 return 가능
  *   });
- * api: award(emoji, label) · toast(text) · confetti() · beep(kind) · close() · go(roomId)
+ * api: award(emoji, label) · toast(text) · confetti() · beep(kind, {dur}) · close() · go(roomId)
+ *      beep 종류는 아래 SFX 표 참고 (api.beep.kinds 로도 볼 수 있음)
  */
 (function () {
   'use strict';
@@ -14,27 +15,110 @@
   const $ = (s) => document.querySelector(s);
   const modal = $('#modal'), stage = $('#stage'), titleEl = $('#modal-title');
   let cleanup = null, currentId = null;
+  const Music = window.HotelMusic || null;
 
-  /* ---------- 소리 ---------- */
-  let actx = null;
-  const TONES = {
-    pop: [[660, .08]], tick: [[440, .04]], kick: [[180, .1, 'triangle']],
-    win: [[523, .1], [659, .1], [784, .1], [1047, .22]],
-    lose: [[330, .14, 'sawtooth'], [247, .25, 'sawtooth']],
-    coin: [[988, .07], [1319, .16]],
+  /* ---------- 효과음 ----------
+   * api.beep(kind, { dur }) — dur(초)를 주면 그 길이에 맞춰 늘이거나 줄인다 (집게가 내려가는 동안 등).
+   * 한 소리 = 조각들의 배열. 조각: { w: 파형 또는 'noise', f: 시작 주파수, f2: 끝 주파수, d: 길이, v: 크기, at: 시작 시각(생략하면 앞 조각 뒤) }
+   */
+  let actx = null, sfxOut = null, noiseBuf = null;
+  const N = (f, d, o) => Object.assign({ w: 'square', f, d }, o);
+  const SFX = {
+    // 기본
+    pop: [N(660, .08)], tick: [N(440, .04, { v: .05 })],
+    coin: [N(988, .07), N(1319, .16)],
+    kick: [N(170, .13, { w: 'sine', f2: 50, v: .22 }), { w: 'noise', f: 900, d: .05, v: .1, at: 0 }],
+    // 흐름: 성공 · 실패
+    win: [N(523, .1), N(659, .1), N(784, .1), N(1047, .24)],
+    fanfare: [N(523, .1), N(659, .1), N(784, .1), N(1047, .16), N(784, .08), N(1047, .34), N(659, .34, { w: 'triangle', at: .54, v: .08 })],
+    correct: [N(659, .09, { w: 'triangle', v: .14 }), N(988, .16, { w: 'triangle', v: .14 })],
+    lose: [N(392, .16, { w: 'triangle', v: .13 }), N(294, .28, { w: 'triangle', v: .13 })],
+    wrong: [N(330, .11, { w: 'sine', v: .16 }), N(262, .2, { w: 'sine', v: .16 })],
+    sparkle: [N(1568, .05, { w: 'sine', v: .12 }), N(2093, .05, { w: 'sine', v: .12 }), N(2637, .05, { w: 'sine', v: .12 }), N(3136, .14, { w: 'sine', v: .1 })],
+    // 기계 · 움직임
+    drop: [N(560, .7, { w: 'triangle', f2: 170, v: .11 }), N(1120, .7, { w: 'square', f2: 340, v: .012, at: 0 })],
+    lift: [N(170, .7, { w: 'triangle', f2: 560, v: .11 }), N(340, .7, { w: 'square', f2: 1120, v: .012, at: 0 })],
+    move: [N(220, .09, { w: 'triangle', f2: 250, v: .07 })],
+    grab: [N(300, .04), N(450, .06)],
+    slip: [N(620, .3, { w: 'sine', f2: 180, v: .16 })],
+    thud: [N(140, .12, { w: 'sine', f2: 60, v: .24 })],
+    spin: [N(300, .16, { w: 'triangle', f2: 520, v: .08 }), N(520, .16, { w: 'triangle', f2: 300, v: .08 })],
+    whoosh: [{ w: 'noise', f: 400, f2: 2600, d: .26, v: .16 }],
+    bounce: [N(280, .11, { w: 'sine', f2: 620, v: .16 })],
+    hop: [N(520, .07, { w: 'sine', f2: 860, v: .13 })],
+    // 물건 다루기
+    place: [N(320, .08, { w: 'sine', f2: 190, v: .2 })],
+    remove: [N(420, .08, { w: 'sine', f2: 760, v: .14 })],
+    switch: [N(900, .02, { v: .06 }), N(600, .04, { v: .06 })],
+    bubble: [N(220, .09, { w: 'sine', f2: 900, v: .14 })],
+    // 먹고 마시기
+    pour: [{ w: 'noise', f: 700, f2: 1500, d: .6, v: .09 }, N(300, .6, { w: 'sine', f2: 720, v: .05, at: 0 })],
+    munch: [{ w: 'noise', f: 500, d: .07, v: .2 }, { w: 'noise', f: 420, d: .08, v: .18, at: .13 }],
+    slurp: [{ w: 'noise', f: 1800, f2: 600, d: .32, v: .1 }],
+    // 종 · 탈것 · 경기장
+    bell: [N(1319, .6, { w: 'sine', v: .14 }), N(1976, .4, { w: 'sine', v: .07, at: 0 })],
+    honk: [N(392, .16, { v: .07 }), N(494, .16, { v: .06, at: 0 }), N(392, .22, { v: .07, at: .22 }), N(494, .22, { v: .06, at: .22 })],
+    engine: [N(70, .6, { w: 'sawtooth', f2: 130, v: .07 })],
+    vroom: [N(90, .55, { w: 'sawtooth', f2: 240, v: .07 })],
+    brake: [{ w: 'noise', f: 3200, f2: 1800, d: .2, v: .07 }],
+    whistle: [N(2100, .09, { w: 'sine', v: .12 }), N(2350, .09, { w: 'sine', v: .12 }), N(2100, .09, { w: 'sine', v: .12 }), N(2350, .3, { w: 'sine', v: .12 })],
+    horn: [N(233, .55, { w: 'sawtooth', v: .07 }), N(236, .55, { w: 'sawtooth', v: .05, at: 0 })],
+    cheer: [{ w: 'noise', f: 900, f2: 1700, d: .9, v: .13, swell: true }],
+    save: [N(150, .1, { w: 'sine', f2: 70, v: .22 }), { w: 'noise', f: 600, d: .06, v: .12, at: 0 }],
   };
-  function beep(kind) {
+  function audio() {
+    if (!actx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return false;
+      actx = new AC();
+      sfxOut = actx.createGain(); sfxOut.gain.value = .9; sfxOut.connect(actx.destination);
+      const len = actx.sampleRate; noiseBuf = actx.createBuffer(1, len, len);
+      const ch = noiseBuf.getChannelData(0);
+      for (let i = 0; i < len; i++) ch[i] = Math.random() * 2 - 1;
+    }
+    if (actx.state === 'suspended') actx.resume();
+    return true;
+  }
+  function beep(kind, opts) {
     try {
-      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
-      if (actx.state === 'suspended') actx.resume();
-      let t = actx.currentTime;
-      for (const [f, d, type] of TONES[kind] || TONES.pop) {
-        const o = actx.createOscillator(), g = actx.createGain();
-        o.type = type || 'square'; o.frequency.value = f;
-        g.gain.setValueAtTime(.08, t); g.gain.exponentialRampToValueAtTime(.001, t + d);
-        o.connect(g).connect(actx.destination); o.start(t); o.stop(t + d); t += d;
+      if (!audio()) return;
+      const parts = SFX[kind] || SFX.pop;
+      let cursor = 0, total = 0;
+      const plan = parts.map((p) => { const at = p.at == null ? cursor : p.at; cursor = at + p.d; total = Math.max(total, cursor); return [p, at]; });
+      const k = opts && opts.dur > 0 ? opts.dur / total : 1; // 길이 맞추기
+      const t0 = actx.currentTime + .005;
+      for (const [p, at] of plan) {
+        const t = t0 + at * k, d = p.d * k, v = p.v == null ? .08 : p.v;
+        const g = actx.createGain();
+        if (p.swell) { g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(v, t + d * .35); g.gain.exponentialRampToValueAtTime(.0001, t + d); }
+        else { g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(v, t + Math.min(.01, d / 4)); g.gain.setValueAtTime(v, t + d * .6); g.gain.exponentialRampToValueAtTime(.0001, t + d); }
+        let src;
+        if (p.w === 'noise') {
+          src = actx.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
+          const bp = actx.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 1.2;
+          bp.frequency.setValueAtTime(p.f, t);
+          if (p.f2) bp.frequency.exponentialRampToValueAtTime(p.f2, t + d);
+          src.connect(bp).connect(g);
+        } else {
+          src = actx.createOscillator(); src.type = p.w;
+          src.frequency.setValueAtTime(p.f, t);
+          if (p.f2) src.frequency.exponentialRampToValueAtTime(p.f2, t + d);
+          src.connect(g);
+        }
+        g.connect(sfxOut); src.start(t); src.stop(t + d + .03);
       }
+      // 효과음이 날 때 노래를 살짝 낮춘다 (아주 짧은 소리는 그대로)
+      if (Music && total * k > .09) Music.duck(total * k);
     } catch (e) { /* 소리 없이 계속 */ }
+  }
+  beep.kinds = Object.keys(SFX);
+  // 방을 닫을 때: 아직 울리고 있는 효과음을 부드럽게 끊는다
+  function hush() {
+    if (!actx || !sfxOut) return;
+    const old = sfxOut;
+    old.gain.setTargetAtTime(.0001, actx.currentTime, .03);
+    setTimeout(() => { try { old.disconnect(); } catch (e) { /* 이미 끊김 */ } }, 300);
+    sfxOut = actx.createGain(); sfxOut.gain.value = .9; sfxOut.connect(actx.destination);
   }
 
   /* ---------- 토스트 · 색종이 ---------- */
@@ -84,6 +168,7 @@
     stage.innerHTML = '';
     modal.hidden = false;
     beep('pop');
+    if (Music) Music.play(id);
     try { cleanup = room.open(stage, api) || null; }
     catch (e) { console.error('[hotel] ' + id + ' open 실패', e); toast('앗, 문이 안 열려요 😢'); }
   }
@@ -92,7 +177,9 @@
     try { if (typeof cleanup === 'function') cleanup(); }
     catch (e) { console.error('[hotel] ' + currentId + ' cleanup 실패', e); }
     cleanup = null; currentId = null;
+    hush();
     stage.innerHTML = ''; modal.hidden = true;
+    if (Music) Music.play('building');
   }
   const api = { award, toast, confetti, beep, close, go: open };
 
@@ -117,6 +204,24 @@
   $('#btn-stickers').addEventListener('click', () => open('stickers'));
   $('#btn-lobby').addEventListener('click', () => open('lobby'));
   syncCount();
+
+  /* ---------- 노래 켜고 끄기 ---------- */
+  if (Music) {
+    const toggles = document.querySelectorAll('.music-toggle');
+    Music.onChange((off) => toggles.forEach((b) => {
+      b.textContent = (off ? '🔇' : '🎵') + (b.classList.contains('pill') ? ' 노래' : '');
+      b.setAttribute('aria-pressed', String(!off));
+      b.setAttribute('aria-label', off ? '노래 켜기' : '노래 끄기');
+      b.classList.toggle('off', off);
+    }));
+    toggles.forEach((b) => b.addEventListener('click', () => {
+      const off = Music.toggle();
+      toast(off ? '🔇 노래를 껐어요' : '🎵 노래를 켰어요');
+    }));
+    // 브라우저는 첫 터치 뒤에만 소리를 허락한다: 그때 건물 노래를 시작
+    const first = () => { removeEventListener('pointerdown', first, true); if (modal.hidden) Music.play('building'); };
+    addEventListener('pointerdown', first, true);
+  }
 
   /* ---------- 뼈대가 직접 만드는 방: 스티커북, 로비 ---------- */
   register({

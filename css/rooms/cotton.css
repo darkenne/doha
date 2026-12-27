@@ -93,3 +93,25 @@
 @keyframes cotton-yum { 0% { opacity: 0; translate: 0 2cqw; scale: .5; } 30% { opacity: 1; scale: 1.1; } 100% { opacity: 0; translate: 2cqw -5cqw; } }
 @keyframes cotton-banner { 0% { opacity: 0; scale: .3; } 12%, 70% { opacity: 1; scale: 1; } 100% { opacity: 0; scale: 1; translate: -50% -3cqw; } }
 @keyframes cotton-pulse { 50% { scale: 1.5 1.1; } }
+
+/* ---------- 휴대폰 세로 (무대 16:25): 말풍선 → 큰 그릇 → 진행 막대 → 맛 → 큰 버튼 ---------- */
+@container (orientation: portrait) {
+  .r-cotton .ct-room { background: radial-gradient(circle at 50cqw 56cqw, #fff 0 30cqw, transparent 52cqw), linear-gradient(#fff1d0, #ffdcea); }
+  .r-cotton .ct-side { position: static; display: contents; }
+  .r-cotton .ct-say { position: absolute; left: 3cqw; top: 2.5cqw; width: 94cqw; height: 13cqw; min-height: 0; padding: 0 3cqw; border-radius: 4cqw; font-size: max(15px, 4.4cqw); }
+  .r-cotton .ct-wrap { left: 15cqw; top: 21cqw; width: 70cqw; height: 70cqw; }
+  .r-cotton .ct-hub { width: 14cqw; height: 14cqw; }
+  .r-cotton .ct-wand, .r-cotton .ct-wisps { scale: 1.6; }
+  .r-cotton .ct-banner { top: -4.5cqw; font-size: max(22px, 7.5cqw); }
+  .r-cotton .ct-meter { left: 6cqw; top: 100.5cqw; width: 82cqw; height: 6.5cqw; }
+  .r-cotton .ct-fill { background-size: 82cqw 100%; }
+  .r-cotton .ct-line { top: -1cqw; bottom: -1cqw; }
+  .r-cotton .ct-line::after { font-size: max(13px, 3.6cqw); }
+  .r-cotton .ct-star { right: -4cqw; font-size: 8.5cqw; }
+  .r-cotton .ct-flavors { position: absolute; left: 3cqw; top: 110.5cqw; width: 94cqw; grid-template-columns: repeat(5, 1fr); gap: 2cqw; }
+  .r-cotton .ct-fl { font-size: 9.5cqw; border-radius: 4cqw; }
+  .r-cotton .ct-name { display: none; }
+  .r-cotton .ct-acts { position: absolute; left: 3cqw; top: 131.5cqw; width: 94cqw; height: 23cqw; flex-direction: row; justify-content: stretch; align-items: flex-start; gap: 3cqw; padding: 0; }
+  .r-cotton .ct-acts .h-btn { flex: 1 1 0; width: auto; height: 21cqw; font-size: max(20px, 6.2cqw); }
+  .r-cotton .ct-acts .ct-spin { height: 21cqw; font-size: max(22px, 7.5cqw); }
+}
