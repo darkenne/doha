@@ -58,7 +58,7 @@
   let muted = false;
   try { muted = localStorage.getItem(KEY) === '1'; } catch (e) { /* 저장소 없음 */ }
 
-  let ctx = null, master = null, timer = null;
+  let ctx = null, master = null, out = null, timer = null;
   let current = null, wanted = null, step = 0, nextTime = 0;
   const listeners = [];
 
@@ -69,9 +69,13 @@
       ctx = new AC();
       master = ctx.createGain();
       master.gain.value = 0.9;
-      master.connect(ctx.destination);
+      // 소리가 겹쳐도 찢어지지 않게 눌러 주는 장치
+      out = ctx.createDynamicsCompressor();
+      out.threshold.value = -12; out.ratio.value = 6; out.attack.value = 0.005; out.release.value = 0.15;
+      out.connect(ctx.destination);
+      master.connect(out);
     }
-    if (ctx.state === 'suspended') ctx.resume();
+    if (ctx.state !== 'running') ctx.resume().catch(() => {});
     return true;
   }
   function note(f, t, dur, wave, vol) {
@@ -89,8 +93,8 @@
     if (nextTime < ctx.currentTime) nextTime = ctx.currentTime + 0.05; // 탭이 쉬다 왔을 때 몰아치지 않게
     while (nextTime < ctx.currentTime + 0.2) {
       const s = step % p.lead.steps;
-      for (const n of p.lead.notes) if (n.step === s) note(n.f, nextTime, n.len * sd * 0.92, tune.wave, tune.wave === 'square' ? 0.028 : 0.06);
-      for (const n of p.bass.notes) if (n.step === s) note(n.f, nextTime, n.len * sd * 0.9, 'triangle', 0.05);
+      for (const n of p.lead.notes) if (n.step === s) note(n.f, nextTime, n.len * sd * 0.92, tune.wave, tune.wave === 'square' ? 0.085 : 0.2);
+      for (const n of p.bass.notes) if (n.step === s) note(n.f, nextTime, n.len * sd * 0.9, 'triangle', 0.16);
       step++; nextTime += sd;
     }
   }
@@ -100,7 +104,7 @@
       const old = master;
       old.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.04);
       setTimeout(() => { try { old.disconnect(); } catch (e) { /* 이미 끊김 */ } }, 400);
-      master = ctx.createGain(); master.gain.value = 0.9; master.connect(ctx.destination);
+      master = ctx.createGain(); master.gain.value = 0.9; master.connect(out);
     }
   }
   function start(id) {
@@ -115,6 +119,12 @@
     if (!muted && !document.hidden) start(wanted);
   }
   function stop() { wanted = null; halt(); }
+  // 브라우저가 소리를 허락하는 순간(클릭 · 터치 끝 · 키)마다 불러서 막힌 소리를 푼다
+  function unlock() {
+    if (muted || document.hidden) return;
+    if (ctx && ctx.state !== 'running') ctx.resume().catch(() => {});
+    if (wanted && !current) start(wanted);
+  }
   // 효과음이 나는 동안 노래를 잠깐 낮췄다가 되돌린다
   function duck(sec) {
     if (!ctx || !master || !current) return;
@@ -134,7 +144,8 @@
   });
 
   window.HotelMusic = {
-    play, stop, setMuted, duck,
+    play, stop, setMuted, duck, unlock,
+    want(id) { wanted = TUNES[id] ? id : 'building'; }, // 소리 허락 전: 틀 곡만 정해 둔다
     toggle() { setMuted(!muted); return muted; },
     get muted() { return muted; },
     onChange(fn) { listeners.push(fn); fn(muted); },

@@ -21,7 +21,8 @@
    * api.beep(kind, { dur }) — dur(초)를 주면 그 길이에 맞춰 늘이거나 줄인다 (집게가 내려가는 동안 등).
    * 한 소리 = 조각들의 배열. 조각: { w: 파형 또는 'noise', f: 시작 주파수, f2: 끝 주파수, d: 길이, v: 크기, at: 시작 시각(생략하면 앞 조각 뒤) }
    */
-  let actx = null, sfxOut = null, noiseBuf = null;
+  let actx = null, sfxOut = null, sfxBus = null, noiseBuf = null;
+  const SFX_GAIN = 3.2;
   const N = (f, d, o) => Object.assign({ w: 'square', f, d }, o);
   const SFX = {
     // 기본
@@ -71,12 +72,15 @@
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return false;
       actx = new AC();
-      sfxOut = actx.createGain(); sfxOut.gain.value = .9; sfxOut.connect(actx.destination);
+      sfxBus = actx.createDynamicsCompressor(); // 겹친 효과음이 찢어지지 않게
+      sfxBus.threshold.value = -10; sfxBus.ratio.value = 6; sfxBus.attack.value = .003; sfxBus.release.value = .12;
+      sfxBus.connect(actx.destination);
+      sfxOut = actx.createGain(); sfxOut.gain.value = SFX_GAIN; sfxOut.connect(sfxBus);
       const len = actx.sampleRate; noiseBuf = actx.createBuffer(1, len, len);
       const ch = noiseBuf.getChannelData(0);
       for (let i = 0; i < len; i++) ch[i] = Math.random() * 2 - 1;
     }
-    if (actx.state === 'suspended') actx.resume();
+    if (actx.state !== 'running') actx.resume().catch(() => {});
     return true;
   }
   function beep(kind, opts) {
@@ -118,7 +122,7 @@
     const old = sfxOut;
     old.gain.setTargetAtTime(.0001, actx.currentTime, .03);
     setTimeout(() => { try { old.disconnect(); } catch (e) { /* 이미 끊김 */ } }, 300);
-    sfxOut = actx.createGain(); sfxOut.gain.value = .9; sfxOut.connect(actx.destination);
+    sfxOut = actx.createGain(); sfxOut.gain.value = SFX_GAIN; sfxOut.connect(sfxBus);
   }
 
   /* ---------- 토스트 · 색종이 ---------- */
@@ -219,8 +223,12 @@
       toast(off ? '🔇 노래를 껐어요' : '🎵 노래를 켰어요');
     }));
     // 브라우저는 첫 터치 뒤에만 소리를 허락한다: 그때 건물 노래를 시작
-    const first = () => { removeEventListener('pointerdown', first, true); if (modal.hidden) Music.play('building'); };
-    addEventListener('pointerdown', first, true);
+    // 브라우저는 사용자가 누른 뒤에만 소리를 허락한다. 브라우저마다 허락하는 순간이 달라서
+    // (크롬: 누를 때, 사파리 · 휴대폰: 뗄 때) 여러 순간에 모두 시도한다.
+    Music.want('building');
+    const unlock = () => { if (actx && actx.state !== 'running') actx.resume().catch(() => {}); Music.unlock(); };
+    ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'].forEach((t) => addEventListener(t, unlock, true));
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) unlock(); });
   }
 
   /* ---------- 뼈대가 직접 만드는 방: 스티커북, 로비 ---------- */
